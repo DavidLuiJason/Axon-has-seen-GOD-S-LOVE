@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#111820">
-  <title>AXON Code Workbench</title>
+  <meta name="theme-color" content="#121315">
+  <title>AXON Code</title>
   <link rel="stylesheet" href="./workbench.css">
   <link rel="stylesheet" href="../node_modules/@xterm/xterm/css/xterm.css">
 <script type="importmap">
@@ -37,22 +37,21 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <div class="brand"><span class="brand-mark">A</span><div><strong>AXON Code</strong><small>Independent development workbench</small></div></div>
       <div class="project-context"><span class="status-dot"></span><span id="projectName">No project open</span><span class="badge" id="trustBadge">UNTRUSTED</span></div>
       <div class="top-actions">
-        <button id="openProjectButton" class="button ghost">Open / Import</button>
-        <button id="newProjectButton" class="button primary">New Project</button>
-        <button id="settingsButton" class="icon-button" aria-label="Workbench information" title="Workbench information">⋯</button>
+        <button id="openProjectButton" class="button ghost">Open</button>
+        <button id="newProjectButton" class="button primary">New</button>
+        <button id="settingsButton" class="icon-button" aria-label="Screen information" title="Screen information">⋯</button>
       </div>
     </header>
 
     <main class="main-layout">
-      <aside class="sidebar" aria-label="Project explorer">
-        <div class="panel-heading"><span>EXPLORER</span><div class="mini-actions"><button id="newFileButton" title="New file" aria-label="New file">＋</button><button id="refreshButton" title="Refresh files" aria-label="Refresh files">↻</button></div></div>
+      <aside class="sidebar" aria-label="File list">
+        <div class="panel-heading"><span>FILES</span><div class="mini-actions"><button id="newFileButton" title="Create a file" aria-label="Create a file">＋</button><button id="refreshButton" title="Refresh file list" aria-label="Refresh file list">↻</button></div></div>
         <div class="project-label" id="explorerProject">No project</div>
-        <div id="fileTree" class="file-tree"><div class="empty-state">Create or import a project to begin.</div></div>
+        <div id="fileTree" class="file-tree"><div class="empty-state">Open or create a project to see its files.</div></div>
         <div class="sidebar-footer"><button id="importFilesButton" class="button subtle full">Add files</button><input id="fileInput" type="file" multiple hidden></div>
-        <div class="sidebar-footer"><input id="searchInput" type="search" placeholder="Search all files" aria-label="Search all files"><button id="searchButton" type="button" class="button subtle full">Search</button><input id="replaceInput" type="text" placeholder="Replace with" aria-label="Replace with"><button id="replaceButton" type="button" class="button subtle full">Replace all</button><div id="searchResults"></div></div>
+        <div class="sidebar-footer"><input id="searchInput" type="search" placeholder="Find in files" aria-label="Find in files"><button id="searchButton" type="button" class="button subtle full">Search</button><input id="replaceInput" type="text" placeholder="Replace with" aria-label="Replace with"><button id="replaceButton" type="button" class="button subtle full">Replace all</button><div id="searchResults"></div></div>
       </aside>
 
       <section class="editor-area">
@@ -63,7 +62,7 @@
         <div id="tabs" class="tabs" aria-label="Open files"><div class="tab-placeholder">No open files</div></div>
         <div class="editor-wrap">
           <div class="editor-gutter" id="lineNumbers">1</div>
-          <div id="editorHost" aria-label="CodeMirror 6 source editor"></div>
+          <div id="editorHost" aria-label="Code editor"></div>
           <textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Source editor" placeholder="Open or create a file to start editing…" disabled></textarea>
         </div>
         <div class="quicktools" aria-label="Editor quick tools">
@@ -73,30 +72,30 @@
         <div class="statusbar"><span id="editorStatus">Ready</span><span id="cursorStatus">Ln 1, Col 1</span><span id="languageStatus">Plain text</span><span id="encodingStatus">UTF-8</span></div>
       </section>
 
-      <aside class="right-panel" aria-label="Development panels">
+      <aside class="right-panel" aria-label="Extra panels">
         <div class="panel-tabs"><button class="panel-tab active" data-panel="output">Output</button><button class="panel-tab" data-panel="problems">Problems</button><button class="panel-tab" data-panel="changes">Changes</button><button class="panel-tab" data-panel="preview">Preview</button><button class="panel-tab" data-panel="resources">Resources</button><button class="panel-tab" data-panel="terminal">Terminal</button><button class="panel-tab" data-panel="capabilities">Capabilities</button><button class="panel-tab" data-panel="jobs">Jobs</button></div>
-        <section class="panel-content" id="outputPanel"><div class="panel-title">Workbench output</div><label for="stdinInput">Standard input</label><textarea id="stdinInput" rows="3" maxlength="4096" placeholder="One input line per row (read with await readline())"></textarea><div id="runStatus" role="status">Not running</div><pre id="outputText">AXON Code is ready. Your projects are stored locally in this browser profile.
+        <section class="panel-content" id="outputPanel"><div class="panel-title">Output</div><label for="stdinInput">Typed input</label><textarea id="stdinInput" rows="3" maxlength="4096" placeholder="Enter one line at a time."></textarea><div id="runStatus" role="status">Not running</div><pre id="outputText">AXON Code is ready. Your projects stay on this phone.
 
-AXON Brain is not required to use this workbench.</pre></section>
-        <section class="panel-content hidden" id="problemsPanel"><div class="panel-title">Problems</div><div id="problemsText" class="notice">No project analysis provider is connected in this standalone browser shell. Compiler diagnostics are available through the AXON Code TypeScript services when hosted by the application.</div></section>
-        <section class="panel-content hidden" id="previewPanel"><div class="panel-title">Web preview <span class="badge subtle-badge">opaque origin</span></div><div class="notice">Preview runs in a sandboxed iframe with a restrictive Content Security Policy. It is not an operating-system security sandbox.</div><iframe id="previewFrame" title="Project preview" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></section>
-        <section class="panel-content hidden" id="resourcesPanel"><div class="panel-title">Resource monitor</div><div id="resourceText" class="resource-grid"><div><strong>Browser memory</strong><span>Checking…</span></div><div><strong>Storage</strong><span>Checking…</span></div><div><strong>Host runtime</strong><span>Not connected</span></div><div><strong>Thermal / battery</strong><span>Unavailable in browser</span></div></div><div class="notice">Values unavailable to this browser are shown as unavailable, not estimated as live measurements.</div></section>
-        <section class="panel-content hidden" id="terminalPanel"><div class="panel-title">Terminal <span class="badge">HOST REQUIRED</span></div><div class="notice warning">A real terminal requires a host process provider. This standalone browser interface does not fake a shell or execute commands in the page. Round 12 includes an experimental Linux PTY provider separately.</div><div id="terminalHost" class="terminal-host" aria-label="xterm.js terminal"></div><pre id="terminalStatus">No terminal host connected.
+AXON Brain is not needed here.</pre></section>
+        <section class="panel-content hidden" id="problemsPanel"><div class="panel-title">Problems</div><div id="problemsText" class="notice">Project checks are not connected here. More detailed checks need an AXON Code connection from the app.</div></section>
+        <section class="panel-content hidden" id="previewPanel"><div class="panel-title">Preview <span class="badge subtle-badge">Local view</span></div><div class="notice">The preview cannot reach your other files or the internet. It does not check Android app permissions or system access.</div><iframe id="previewFrame" title="Project preview" sandbox="allow-scripts" referrerpolicy="no-referrer"></iframe></section>
+        <section class="panel-content hidden" id="resourcesPanel"><div class="panel-title">Phone check</div><div id="resourceText" class="resource-grid"><div><strong>Memory</strong><span>Checking…</span></div><div><strong>Storage</strong><span>Checking…</span></div><div><strong>App connection</strong><span>Not connected</span></div><div><strong>Battery and heat</strong><span>Not available here</span></div></div><div class="notice">Details this page cannot read are shown as unavailable, not guessed.</div></section>
+        <section class="panel-content hidden" id="terminalPanel"><div class="panel-title">Terminal <span class="badge">Not available</span></div><div class="notice warning">Not available on this phone. A phone terminal is not connected, so this area does not run commands.</div><div id="terminalHost" class="terminal-host" aria-label="Terminal area"></div><pre id="terminalStatus">No terminal connection.
 
-To inspect the provider: python3 tools/linux-pty-provider.py --help</pre></section>
-        <section class="panel-content hidden" id="changesPanel"><div class="panel-title">Write code</div><label>Proven template<select id="templateSelect"></select></label><div id="templateFields"></div><button id="writeCodeButton" type="button" class="button small">Write and test on a copy</button><div id="reviewActions" class="hidden"><button id="acceptButton" type="button" class="button small">Accept</button> <button id="rejectButton" type="button" class="button small ghost">Reject</button></div><div id="changesList"></div><div class="panel-title">Ask an outside AI (you copy and paste; AXON contacts nothing)</div><textarea id="outsideGoal" rows="3" placeholder="What do you want written?"></textarea><button id="promptButton" type="button" class="button small">Make the prompt</button><textarea id="outsidePrompt" rows="5" readonly></textarea><button id="copyPromptButton" type="button" class="button small ghost">Copy the prompt</button><textarea id="outsideAnswer" rows="5" placeholder="Paste the answer here"></textarea><button id="answerButton" type="button" class="button small">Test the answer on a copy</button><div class="panel-title">Restore points</div><input id="pointName" type="text" maxlength="60" placeholder="Name (optional)"><button id="pointButton" type="button" class="button small">Save restore point</button><div id="pointsList" class="resource-grid"></div></section>
-        <section class="panel-content hidden" id="jobsPanel"><div class="panel-title">Browser jobs</div><div class="notice">A job continues only while this page is alive. Android may suspend a WebView in the background; a foreground service is the planned fix. Browser JavaScript and Python workers support Cancel, not Pause or Resume.</div><div id="jobsList" class="resource-grid">No jobs yet.</div></section>
-        <section class="panel-content hidden" id="capabilitiesPanel"><div class="panel-title">Capability registry</div><div id="capabilityList" class="notice">Loading machine-derived capability statuses…</div></section>
+Terminal details are not available here.</pre></section>
+        <section class="panel-content hidden" id="changesPanel"><div class="panel-title">Write code</div><label>Ready-made example<select id="templateSelect"></select></label><div id="templateFields"></div><button id="writeCodeButton" type="button" class="button small">Write and check a copy</button><div id="reviewActions" class="hidden"><button id="acceptButton" type="button" class="button small">Accept</button> <button id="rejectButton" type="button" class="button small ghost">Reject</button></div><div id="changesList"></div><div class="panel-title">Ask another AI (you copy and paste; AXON contacts nothing)</div><textarea id="outsideGoal" rows="3" placeholder="What do you want written?"></textarea><button id="promptButton" type="button" class="button small">Make the prompt</button><textarea id="outsidePrompt" rows="5" readonly></textarea><button id="copyPromptButton" type="button" class="button small ghost">Copy the prompt</button><textarea id="outsideAnswer" rows="5" placeholder="Paste the answer here"></textarea><button id="answerButton" type="button" class="button small">Test the answer on a copy</button><div class="panel-title">Saved versions</div><input id="pointName" type="text" maxlength="60" placeholder="Name (optional)"><button id="pointButton" type="button" class="button small">Save restore point</button><div id="pointsList" class="resource-grid"></div></section>
+        <section class="panel-content hidden" id="jobsPanel"><div class="panel-title">Tasks</div><div class="notice">A task continues only while this page is open. Android may pause this page in the background. Tasks can be stopped, not paused or resumed.</div><div id="jobsList" class="resource-grid">No jobs yet.</div></section>
+        <section class="panel-content hidden" id="capabilitiesPanel"><div class="panel-title">What is available</div><div id="capabilityList" class="notice">Checking what is available…</div></section>
       </aside>
     </main>
   </div>
 
   <input id="importProjectInput" type="file" multiple webkitdirectory directory hidden>
   <dialog id="projectDialog"><form method="dialog"><h2>Create project</h2><label>Project name<input id="projectNameInput" maxlength="80" required placeholder="My project"></label><div class="dialog-actions"><button class="button ghost" value="cancel">Cancel</button><button id="createProjectConfirm" class="button primary" value="confirm">Create project</button></div></form></dialog>
-  <dialog id="newFileDialog"><form method="dialog"><h2>New file</h2><label>Project-relative path<input id="newFilePath" maxlength="240" required placeholder="src/main.js"></label><div class="dialog-actions"><button class="button ghost" value="cancel">Cancel</button><button id="createFileConfirm" class="button primary" value="confirm">Create file</button></div></form></dialog>
-  <dialog id="paletteDialog"><form method="dialog"><h2>Command palette</h2><input id="paletteSearch" autocomplete="off" placeholder="Type a command…"><div id="paletteCommands" class="palette-commands"></div><div class="dialog-actions"><button class="button ghost" value="cancel">Close</button></div></form></dialog>
-  <dialog id="exportDialog"><form method="dialog"><h2>Export project</h2><p>Export the currently selected project's text files. Exports may contain source code and secrets; inspect the selection before sharing.</p><label>Format<select id="exportFormat"><option value="zip">ZIP archive</option><option value="json">JSON</option><option value="md">Markdown</option><option value="txt">TXT</option></select></label><div class="dialog-actions"><button class="button ghost" value="cancel">Cancel</button><button id="exportConfirm" class="button primary" value="confirm">Export</button></div></form></dialog>
-  <dialog id="infoDialog"><form method="dialog"><h2>AXON Code Workbench</h2><p>This is the direct-user browser workspace. It operates without AXON Brain and stores project text in browser IndexedDB.</p><ul><li>Direct editing and local project file operations are available.</li><li>Web preview uses a restricted browser iframe.</li><li>OS terminal, native execution, Android builds, debugger and remote workers require real host providers.</li><li>Do not treat browser preview as proof of native code security.</li></ul><div class="dialog-actions"><button class="button primary" value="close">Close</button></div></form></dialog>
+  <dialog id="newFileDialog"><form method="dialog"><h2>New file</h2><label>File name or path<input id="newFilePath" maxlength="240" required placeholder="src/main.js"></label><div class="dialog-actions"><button class="button ghost" value="cancel">Cancel</button><button id="createFileConfirm" class="button primary" value="confirm">Create file</button></div></form></dialog>
+  <dialog id="paletteDialog"><form method="dialog"><h2>Quick actions</h2><input id="paletteSearch" autocomplete="off" placeholder="Find an action…"><div id="paletteCommands" class="palette-commands"></div><div class="dialog-actions"><button class="button ghost" value="cancel">Close</button></div></form></dialog>
+  <dialog id="exportDialog"><form method="dialog"><h2>Export project</h2><p>An export may include private code or keys. Check the files before sharing.</p><label>Format<select id="exportFormat"><option value="zip">ZIP archive</option><option value="json">JSON</option><option value="md">Markdown</option><option value="txt">TXT</option></select></label><div class="dialog-actions"><button class="button ghost" value="cancel">Cancel</button><button id="exportConfirm" class="button primary" value="confirm">Export</button></div></form></dialog>
+  <dialog id="infoDialog"><form method="dialog"><h2>AXON Code</h2><p>This is the AXON Code workspace. It does not need AXON Brain and keeps project text on this phone.</p><ul><li>Edit files and manage projects here.</li><li>The preview cannot reach your other files or the internet.</li><li>Phone terminal, app builds, debugging and remote tasks are not connected here.</li><li>A preview does not prove how an installed app behaves.</li></ul><div class="dialog-actions"><button class="button primary" value="close">Close</button></div></form></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script type="module" src="./engineBootstrap.js"></script>
   <script type="module" src="./workbench.js"></script>
