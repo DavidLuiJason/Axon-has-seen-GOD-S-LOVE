@@ -30,7 +30,8 @@ import type { KnowledgeSlot } from './knowledge/slot';
 import { createLaneRandom } from './laneRandom';
 import { withOrchestrator } from './orchestratedBrain';
 import type { OrchestratedBrain, OrchestratorStatus } from './orchestratedBrain';
-import { ORCHESTRATOR_MODE } from './orchestratorMode';
+import { ORCHESTRATOR_MODE, SHADOW_FEEDS } from './orchestratorMode';
+import { createAppShadowFeeds } from './appShadowFeeds';
 import { normaliseRandomArgs } from '../tools/runners/randomWords';
 import { foldCalculatorAngle } from '../tools/runners/calculatorWords';
 import { foldDateOperation, foldDateUnit } from '../tools/runners/dateWords';
@@ -111,7 +112,7 @@ let sharedOrchestrated: OrchestratedBrain | null = null;
 function buildSharedBrain(slot?: KnowledgeSlot): void {
   const mind = createAxonBrain({ lane: true, ...(slot ? { slot } : {}) });
   try {
-    sharedOrchestrated = withOrchestrator(mind, { mode: ORCHESTRATOR_MODE, storage: phoneStorage() });
+    sharedOrchestrated = withOrchestrator(mind, { mode: ORCHESTRATOR_MODE, storage: phoneStorage(), ...(SHADOW_FEEDS === 'on' ? { shadowFeeds: createAppShadowFeeds() } : {}) });
     shared = sharedOrchestrated;
   } catch {
     sharedOrchestrated = null;
