@@ -39,6 +39,8 @@ import { registerAxonSourceCapability } from '../src/capabilities/registerAxonSo
 import { registerInterfaceCaptureCapability } from '../src/capabilities/registerInterfaceCapture';
 import { registerBackgroundProofCapability } from '../src/capabilities/registerBackgroundProof';
 import { registerScreenReaderCapability } from '../src/capabilities/registerScreenReader';
+import { registerAxonAppsCapability } from '../src/capabilities/registerAxonApps';
+import { registerAutoClickerCapability } from '../src/capabilities/registerAutoClicker';
 import { registerDictionaryCapability } from '../src/capabilities/registerDictionary';
 import { registerPlannedCapabilities } from '../src/capabilities/registerPlanned';
 import { registerTaughtMeaningsCapability } from '../src/capabilities/registerTaughtMeanings';
@@ -217,7 +219,9 @@ async function main(): Promise<void> {
 
   // ---- 6. golden transcript with the Meaning stage ON --------------------------------------------------------------------
   registerSettingsCapability(); registerAxonToolsCapability(); registerAxonSourceCapability(); registerInterfaceCaptureCapability();
-  registerBackgroundProofCapability(); registerScreenReaderCapability(); registerDictionaryCapability(); registerPlannedCapabilities(); registerTaughtMeaningsCapability(); registerPlannedMediaCapabilities();
+  registerBackgroundProofCapability(); registerScreenReaderCapability();
+registerAxonAppsCapability();
+registerAutoClickerCapability(); registerDictionaryCapability(); registerPlannedCapabilities(); registerTaughtMeaningsCapability(); registerPlannedMediaCapabilities();
   const fixedNow = () => 1700000000000;
   const memory = (): KeyValueStore => { const values = new Map<string, string>(); return { getItem: (k) => values.get(k) ?? null, setItem: (k, v) => { values.set(k, v); }, removeItem: (k) => { values.delete(k); } }; };
   const freshBrain = () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from './support/miniTest.ts';
 import {
   BOARD_GAME_IDS,
   BOARD_NOTES,

@@ -60,7 +60,7 @@ async function main() {
   assert(toolsInSubgroup('video').map((t) => t.id).join(',') === 'video-frames,video-converter,video-maker,video-downloader', 'Video holds Video Frames, Video Converter, Video Maker, Video Downloader (Video Frames opened with A14)');
   assert(toolsInSubgroup('audio').map((t) => t.id).join(',') === 'audio-converter,text-to-speech,voice-library,voice-cloner,speech-to-text', 'Audio holds the five sound tools');
   assert(MEDIA_SUBGROUPS.reduce((n, m) => n + toolsInSubgroup(m.id).length, 0) === mediaTools.length, 'the three choices together hold every Media tool exactly once');
-  assert(CATALOG_TOOLS.length === 61, 'the menu holds 61 entries (the 61st is AXON Games, coming soon, added 2026-11-13; 62 before A10 retired data-converter, text-format-converter and image-converter; 59 before A14 added Video Frames; update on purpose when a tool is added or removed)');
+  assert(CATALOG_TOOLS.length === 64, 'the menu holds 64 entries (AXON Games plus Screen Reader, AXON Apps and Auto-Clicker are the newest four; the 61st is AXON Games, coming soon, added 2026-11-13; 62 before A10 retired data-converter, text-format-converter and image-converter; 59 before A14 added Video Frames; update on purpose when a tool is added or removed)');
 
   assert(CATALOG_TOOLS.filter(t=>t.id==='converter').length===1,'exactly one Converter');
   assert(CATALOG_TOOLS.find(t=>t.id==='converter')?.status==='available' && CATALOG_TOOLS.find(t=>t.id==='converter')?.opens==='converter','Converter is open and leads to its screen');
@@ -87,7 +87,7 @@ async function main() {
   assert(group('link-analyzer') === 'web-data', 'Link Analyzer is in Web and Data');
   assert(group('background-proof') === 'device-system', 'Background Proof is in Device and System');
   assert(group('ai-assistant') === 'device-system', 'AI Assistant is in Device and System');
-  assert(CATALOG_TOOLS.length === 61, 'still 61 entries (60 after converter consolidation, plus AXON Games)');
+  assert(CATALOG_TOOLS.length === 64, 'still 64 entries (60 after converter consolidation, plus AXON Games and the three D47 tools)');
   assert(CATALOG_TOOLS.filter((t) => t.status === 'coming-soon').length === CATALOG_TOOLS.filter((t) => t.status !== 'available').length && CATALOG_TOOLS.every((t) => t.status === 'available' || t.status === 'coming-soon'), 'every tool that is not available is honestly marked coming soon (count derived, not remembered)');
   assert(
     CATALOG_TOOLS.every((t) => t.name.trim() !== '' && t.description.trim() !== '' && t.description.length <= 100),
@@ -100,7 +100,7 @@ async function main() {
   assert(group('file-converter') === 'files-convert' && group('voice-cloner') === 'media' && group('text-to-speech') === 'media', 'the file converter and the voice tools are in their groups');
   assert(
     CATALOG_TOOLS.filter((t) => t.status === 'available').map((t) => t.id).sort().join(',') ===
-      'background-proof,batch-convert,calculator,case-converter,code-formatter,converter,date-calculator,device-profile,dictionary,document-reader,encoder-decoder,file-compare,file-converter,file-inspector,find-replace,hash-tool,interface-capture,json-viewer,loan-calculator,my-dictionary,number-to-words,password-generator,pattern-tester,percentage-helper,qr-maker,random-picker,sort-lines,split-bill,stopwatch,summarizer,tally-counter,text-cleaner,text-compare,text-counter,timer,video-frames,zip-tool',
+      'auto-clicker,axon-apps,axon-games,background-proof,batch-convert,calculator,case-converter,code-formatter,converter,date-calculator,device-profile,dictionary,document-reader,encoder-decoder,file-compare,file-converter,file-inspector,find-replace,hash-tool,interface-capture,json-viewer,loan-calculator,my-dictionary,number-to-words,password-generator,pattern-tester,percentage-helper,qr-maker,random-picker,screen-reader,sort-lines,split-bill,stopwatch,summarizer,tally-counter,text-cleaner,text-compare,text-counter,timer,video-frames,zip-tool',
     'only tools that really work are marked available (pinned list: update it, on purpose, whenever a tool opens or closes)'
   );
 
@@ -142,7 +142,7 @@ async function main() {
   const web = home.rows.find((r) => r.group.id === 'web-data');
   assert(web?.count === 5 && web.toolNames.join(', ') === 'Interface Capture, JSON and Data Viewer, Content Extractor, Link Analyzer, Web Search', 'a group row lists its tools, available ones first');
   const dev = home.rows.find((r) => r.group.id === 'device-system');
-  assert(dev?.toolNames.join(', ') === 'Background Proof, Device Profile, AI Assistant, Backup and Restore', 'Device and System lists the available tools before the coming-soon ones');
+  assert(dev?.toolNames.join(', ') === 'Background Proof, Screen Reader, AXON Apps, Auto-Clicker, Device Profile, AI Assistant, Backup and Restore', 'Device and System lists the available tools before the coming-soon ones');
   assert(home.rows.find((r) => r.group.id === 'text-writing')?.count === 8, 'Text and Writing holds the Text Counter and seven planned tools');
 
   const fakeGroups: ToolGroup[] = [{ id: 'media', name: 'Media' }, { id: 'finance', name: 'Finance' }];

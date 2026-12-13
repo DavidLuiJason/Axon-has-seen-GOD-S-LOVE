@@ -11,6 +11,8 @@ import { registerInterfaceCaptureCapability } from './capabilities/registerInter
 import { registerScreenIntelligenceCapability } from './capabilities/registerScreenIntelligence';
 import { registerBackgroundProofCapability } from './capabilities/registerBackgroundProof';
 import { registerScreenReaderCapability } from './capabilities/registerScreenReader';
+import { registerAxonAppsCapability } from './capabilities/registerAxonApps';
+import { registerAutoClickerCapability } from './capabilities/registerAutoClicker';
 import { registerDictionaryCapability } from './capabilities/registerDictionary';
 import { registerPlannedCapabilities } from './capabilities/registerPlanned';
 import { registerTaughtMeaningsCapability } from './capabilities/registerTaughtMeanings';
@@ -21,6 +23,8 @@ import { registerAxonSourceInterface } from './interfaces/registerAxonSource';
 import { registerInterfaceCaptureInterface } from './interfaces/registerInterfaceCapture';
 import { registerBackgroundProofInterface } from './interfaces/registerBackgroundProof';
 import { registerScreenReaderInterface } from './interfaces/registerScreenReader';
+import { registerAxonAppsInterface } from './interfaces/registerAxonApps';
+import { registerAutoClickerInterface } from './interfaces/registerAutoClicker';
 import { RootBoundary } from './components/RootBoundary';
 import { getCrashLog, installGlobalCrashHandlers } from './crash/crashLog';
 
@@ -38,6 +42,8 @@ registerScreenIntelligenceCapability();
 // Stage 6: Background Proof capability
 registerBackgroundProofCapability();
 registerScreenReaderCapability();
+registerAxonAppsCapability();
+registerAutoClickerCapability();
 // B04B4P4 (owner yes, 2026-10-27): the dictionary and the planned abilities were imported but never called, so the app
 // told the brain `dictionary` was not built. The tests already register both; now the app does too.
 registerDictionaryCapability();
@@ -57,6 +63,8 @@ registerInterfaceCaptureInterface();
 // Stage 6: Background Proof interface
 registerBackgroundProofInterface();
 registerScreenReaderInterface();
+registerAxonAppsInterface();
+registerAutoClickerInterface();
 
 // Errors React cannot catch (event handlers, timers, unhandled promises) go to the crash log
 installGlobalCrashHandlers(getCrashLog(), window);

@@ -28,6 +28,9 @@ import {
   Music,
   Ruler,
   Gamepad2,
+  Eye,
+  LayoutGrid,
+  MousePointerClick,
 } from 'lucide-react';
 import AxonLogo from './AxonLogo.jsx';
 import { TextCounterScreen } from './TextCounterScreen';
@@ -75,6 +78,10 @@ const TOOL_ICONS: Record<string, React.ReactNode> = {
   'ai-assistant': <Brain size={24} strokeWidth={1.8} />,
   'converter': <Ruler size={24} strokeWidth={1.8} />,
   'dictionary': <BookOpen size={24} strokeWidth={1.8} />,
+  'auto-clicker': <MousePointerClick size={24} strokeWidth={1.8} />,
+  'axon-apps': <LayoutGrid size={24} strokeWidth={1.8} />,
+  'screen-reader': <Eye size={24} strokeWidth={1.8} />,
+  'axon-games': <Gamepad2 size={24} strokeWidth={1.8} />,
 };
 
 const GROUP_ICONS: Record<string, React.ReactNode> = {

@@ -53,20 +53,20 @@ async function run() {
 
   assert(
     normalP.showChip === false &&
-      normalP.topLineClass === null &&
+      normalP.topLineClass === 'bg-[#E85A3C]/35' &&
       normalP.searchPlaceholder === 'Search or type a web address',
     'normal presentation matches contract'
   );
   assert(
     incognitoP.showChip === true &&
-      incognitoP.topLineClass === 'bg-[#9A9B9F]' &&
+      incognitoP.topLineClass === 'bg-[#E85A3C]/45' &&
       incognitoP.surfaceBgClass === 'bg-[#0F1012]' &&
       incognitoP.isComingSoon === !WEB_FEATURES.incognito,
-    'incognito presentation uses darker slate surface and silver accent'
+    'incognito presentation uses the darker surface, its chip and a coral top line'
   );
   assert(
     stealthP.showChip === true &&
-      stealthP.topLineClass === 'bg-[#E85A3C]/60' &&
+      stealthP.topLineClass === 'bg-[#E85A3C]/70' &&
       stealthP.iconClass === 'text-[#E85A3C]' &&
       stealthP.isComingSoon === !WEB_FEATURES.stealth,
     'stealth presentation uses coral accent icon and line'

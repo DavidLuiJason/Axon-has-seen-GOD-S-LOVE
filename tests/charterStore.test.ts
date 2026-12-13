@@ -73,8 +73,12 @@ const digest = () => { const h = createHash('sha256'); for (const f of files('sr
 const d0 = digest(); const z = new Mem(); writeCharter(z, req(z, { 'tools.q': 'never' }, 'z'), sha); writeCharter(z, req(z, wide, 'zz'), sha); ck(digest(), d0, 'src tree byte-identical after Charter writes (N3)');
 const ALLOWED_WRITER_IMPORTERS: string[] = ['src/mind/charter/charterRecovery.ts', 'src/mind/charter/charterSettings.ts'];   // deliberate (CHR4, SETCHR2): the owner-confirmed recovery and Settings adapter only; the screen imports charterSettings.ts, never charterStore.ts
 const MARKS = ['writeCharter', 'CHARTER_KEY', 'CHARTER_HISTORY_KEY', 'axon.charter', 'charterStore'];
+// D321: the shadow collector only READS the Charter (S3 finish). A reader may import charterStore but may never name the writer, the keys or a storage write.
+const ALLOWED_READERS: string[] = ['src/brain/appCharterFacts.ts'];
+const WRITE_MARKS = ['writeCharter', 'CHARTER_KEY', 'CHARTER_HISTORY_KEY', 'axon.charter', 'setItem', 'removeItem'];
 const offenders = (texts: Record<string, string>) => Object.entries(texts).filter(([f, t]) => f !== 'src/mind/charter/charterStore.ts' && !ALLOWED_WRITER_IMPORTERS.includes(f) && MARKS.some((m) => t.includes(m))).map(([f]) => f);
 const real: Record<string, string> = {}; for (const f of files('src').filter((p) => p.endsWith('.ts') || p.endsWith('.tsx'))) real[f.split('\\').join('/')] = readFileSync(f, 'utf8');
-ck(offenders(real), [], 'nothing in src outside charterStore.ts reaches the Charter writer or its keys');
+ck(offenders(Object.fromEntries(Object.entries(real).filter(([f]) => !ALLOWED_READERS.includes(f)))), [], 'nothing in src outside charterStore.ts reaches the Charter writer or its keys');
+ck(ALLOWED_READERS.filter((f) => WRITE_MARKS.some((m) => (real[f] ?? '').includes(m))), [], 'an allowed reader never names the writer, the keys or a storage write');
 ck(offenders({ 'src/x.ts': "import { writeCharter } from './a'", 'src/y.ts': 'const a = 1', 'src/z.ts': "localStorage.setItem('axon.charter.v1', t)", 'src/w.ts': "export * from './charterStore.ts'" }), ['src/x.ts', 'src/z.ts', 'src/w.ts'], 'the scanner catches a writer import, a key use and a re-export');
 console.log(`CHARTER_STORE OK: ${n} checks`);

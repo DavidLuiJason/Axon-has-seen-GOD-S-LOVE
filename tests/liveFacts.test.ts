@@ -1,6 +1,6 @@
 /**
  * B04B4P2 (Director): ORACLE for the live tool facts. buildLiveFacts, fed by the real catalog, the real capability registry
- * (every register* function called) and the data files, must equal tests/fixtures/toolFacts.json, all 63 facts, field by field.
+ * (every register* function called) and the data files, must equal tests/fixtures/toolFacts.json, all 67 facts, field by field.
  * Then: the status map and the wiring in stages.ts (SHADOW: replies and frames byte-identical with and without status).
  */
 import { createHash } from 'node:crypto';
@@ -17,6 +17,9 @@ import { registerAxonSourceCapability } from '../src/capabilities/registerAxonSo
 import { registerInterfaceCaptureCapability } from '../src/capabilities/registerInterfaceCapture';
 import { registerBackgroundProofCapability } from '../src/capabilities/registerBackgroundProof';
 import { registerDictionaryCapability } from '../src/capabilities/registerDictionary';
+import { registerScreenReaderCapability } from '../src/capabilities/registerScreenReader';
+import { registerAxonAppsCapability } from '../src/capabilities/registerAxonApps';
+import { registerAutoClickerCapability } from '../src/capabilities/registerAutoClicker';
 import { registerPlannedCapabilities } from '../src/capabilities/registerPlanned';
 import { registerTaughtMeaningsCapability } from '../src/capabilities/registerTaughtMeanings';
 import { registerPlannedMediaCapabilities } from '../src/capabilities/registerPlannedMedia';
@@ -35,7 +38,8 @@ const sha = (text: string) => createHash('sha256').update(text, 'utf8').digest('
 
 for (const register of [registerSettingsCapability, registerAxonToolsCapability, registerEngineTools, registerAxonSourceCapability,
   registerInterfaceCaptureCapability, registerBackgroundProofCapability, registerDictionaryCapability, registerPlannedCapabilities,
-  registerTaughtMeaningsCapability, registerPlannedMediaCapabilities]) register();
+  registerTaughtMeaningsCapability, registerPlannedMediaCapabilities,
+  registerScreenReaderCapability, registerAxonAppsCapability, registerAutoClickerCapability]) register();
 
 const liveInput = () => ({ catalog: CATALOG_TOOLS, capabilities: listCapabilities(), abilities: ABILITY_SOURCES, leftOut: LEFT_OUT_TOOL_IDS, chatLinks: CHAT_ACTION_LINKS });
 const FIELDS = ['kind', 'id', 'name', 'description', 'group', 'subgroup', 'screen', 'chat', 'leftOut'] as const;
@@ -49,14 +53,14 @@ async function run(stages: MindStage[], text: string): Promise<MindContext> {
 async function main(): Promise<void> {
   const fixture = JSON.parse(await readFile('./tests/fixtures/toolFacts.json', 'utf8')) as ToolFact[];
   const live = buildLiveFacts(liveInput());
-  assert(fixture.length === 64, 'fixture holds 64 facts (63 plus AXON Games, 2026-11-13)');
+  assert(fixture.length === 67, 'fixture holds 67 facts (63 plus Screen Reader, AXON Apps, Auto-Clicker and AXON Games)');
   assert(live.length === fixture.length, `live count ${live.length} equals fixture count ${fixture.length}`);
   fixture.forEach((expected, index) => {
     const actual = live[index] as unknown as Record<string, unknown>;
     const want = expected as unknown as Record<string, unknown>;
     for (const field of FIELDS) assert(actual[field] === want[field], `fact ${index} (${String(want.id)}) field ${field}: live ${String(actual[field])} vs fixture ${String(want[field])}`);
   });
-  assert(new Set(live.map((fact) => fact.id)).size === 64, 'ids are unique');
+  assert(new Set(live.map((fact) => fact.id)).size === 67, 'ids are unique');
   assert(live.filter((fact) => fact.leftOut).map((fact) => fact.id).join(',') === [...LEFT_OUT_TOOL_IDS].join(','), 'exactly the five left-out ids, in order');
   assert(!LEFT_OUT_TOOL_IDS.includes('video-downloader') && !LEFT_OUT_TOOL_IDS.includes('text-to-speech'), 'Video Downloader and Text to Speech are not left out (owner, 2026-10-27)');
 
@@ -67,7 +71,7 @@ async function main(): Promise<void> {
 
   // Status map: derived from the facts, one entry per id.
   const status = statusMapFrom(live);
-  assert(Object.keys(status).length === 64, 'status map has 64 entries');
+  assert(Object.keys(status).length === 67, 'status map has 67 entries');
   fixture.forEach((fact) => assert(status[fact.id] === deriveStatus(fact), `status of ${fact.id}`));
   assert(status['collage-maker'] === 'left-out' && status['market-scope'] === 'left-out', 'left-out tools are left-out');
   assert(status['text-counter'] === 'ready', 'Text Counter is ready');

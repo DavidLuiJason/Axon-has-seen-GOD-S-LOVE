@@ -24,6 +24,8 @@ import { registerAxonSourceCapability } from '../src/capabilities/registerAxonSo
 import { registerInterfaceCaptureCapability } from '../src/capabilities/registerInterfaceCapture';
 import { registerBackgroundProofCapability } from '../src/capabilities/registerBackgroundProof';
 import { registerScreenReaderCapability } from '../src/capabilities/registerScreenReader';
+import { registerAxonAppsCapability } from '../src/capabilities/registerAxonApps';
+import { registerAutoClickerCapability } from '../src/capabilities/registerAutoClicker';
 import { registerDictionaryCapability } from '../src/capabilities/registerDictionary';
 import { registerPlannedCapabilities } from '../src/capabilities/registerPlanned';
 import { registerTaughtMeaningsCapability } from '../src/capabilities/registerTaughtMeanings';
@@ -39,6 +41,8 @@ registerAxonSourceCapability();
 registerInterfaceCaptureCapability();
 registerBackgroundProofCapability();
 registerScreenReaderCapability();
+registerAxonAppsCapability();
+registerAutoClickerCapability();
 registerDictionaryCapability();
 registerPlannedCapabilities();
 registerTaughtMeaningsCapability();

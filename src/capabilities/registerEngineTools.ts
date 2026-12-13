@@ -39,6 +39,8 @@ export const ENGINE_DESCRIPTORS = [
   SUMMARIZER_DESCRIPTOR, DOCUMENT_READER_DESCRIPTOR, FILE_CONVERTER_DESCRIPTOR, BATCH_CONVERT_DESCRIPTOR, MY_DICTIONARY_DESCRIPTOR,
   VIDEO_FRAMES_DESCRIPTOR,
   COLLAGE_DESCRIPTOR, PICTURE_TO_TABLE_DESCRIPTOR,
+  // AXON Games: the screen exists (GamesScreen.tsx); chat cannot start a game yet, so the action stays not-built.
+  { toolId: 'axon-games', displayName: 'AXON Games', purpose: 'Play brain-training games for memory, logic, maths, language and strategy.', examples: ['Play a memory game.', 'Practise a logic puzzle.'], inputs: [] },
 ] as const;
 
 const NOT_BUILT_NOTE = 'Opens from the Tools menu once its screen exists; chat control arrives with the brain.';

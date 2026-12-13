@@ -17,6 +17,8 @@ import { AxonToolsScreen } from './components/AxonToolsScreen';
 import { AxonBuildScreen } from './components/AxonBuildScreen';
 import { BackgroundProofScreen } from './components/BackgroundProofScreen';
 import { ScreenReaderScreen } from './components/ScreenReaderScreen';
+import { AutoClickerScreen } from './components/AutoClickerScreen';
+import { AxonAppsScreen } from './components/AxonAppsScreen';
 import { ImageEditorScreen } from './components/editors/ImageEditorScreen';
 import { VideoEditorScreen } from './components/editors/VideoEditorScreen';
 import { AudioEditorScreen } from './components/editors/AudioEditorScreen';
@@ -179,6 +181,10 @@ function AppInner() {
         <BackgroundProofScreen onLogoClick={handleNonChatLogoClick} />
       ) : currentScreen === 'screen-reader' ? (
         <ScreenReaderScreen onLogoClick={handleNonChatLogoClick} />
+      ) : currentScreen === 'auto-clicker' ? (
+        <AutoClickerScreen onLogoClick={handleNonChatLogoClick} />
+      ) : currentScreen === 'axon-apps' ? (
+        <AxonAppsScreen onLogoClick={handleNonChatLogoClick} />
       ) : currentScreen === 'image-editor' ? (
         <ImageEditorScreen
           onBack={() => setCurrentScreen('axon-tools')}
