@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { TopBar } from './components/TopBar';
 import { Composer } from './components/Composer';
 import { NavigationDrawer } from './components/NavigationDrawer';
@@ -29,6 +29,13 @@ import { ToolScreenHost } from './tools/screens/registry';
 import { ScreenGuard } from './components/ScreenGuard';
 import { sendQueryToAxonBoundary } from './services/axonBrainInterface';
 import { AxonMode } from './types';
+import {
+  EMPTY_COMPOSER_DRAFTS,
+  clearDraft,
+  clearDraftIfEquals,
+  setDraft,
+  type ComposerDrafts,
+} from './state/composerDrafts';
 import { AxonStateProvider, useTokensModal, useCurrentScreen, useChatSession, INITIAL_REFERENCE_MESSAGES } from './state/AxonStateContext';
 
 function AppInner() {
@@ -51,10 +58,21 @@ function AppInner() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
 
   // Composer & controls state
-  const [composerInput, setComposerInput] = useState('');
+  // Chat, Web and Apps each keep their own unfinished text. Switching mode never moves or clears a draft.
+  const [drafts, setDrafts] = useState<ComposerDrafts>(EMPTY_COMPOSER_DRAFTS);
   const [isSending, setIsSending] = useState(false);
   // Which of the three AXON places is showing: Chat, Web or Apps
   const [mode, setMode] = useState<AxonMode>('chat');
+
+  const setComposerDraft = useCallback((target: AxonMode, text: string) => {
+    setDrafts((current) => setDraft(current, target, text));
+  }, []);
+  // Empties one mode's draft only; with `onlyIfEquals` it empties it only if the text is still exactly that.
+  const clearComposerDraft = useCallback((target: AxonMode, onlyIfEquals?: string) => {
+    setDrafts((current) =>
+      onlyIfEquals === undefined ? clearDraft(current, target) : clearDraftIfEquals(current, target, onlyIfEquals)
+    );
+  }, []);
 
   // Modals (isTokensModalOpen migrated to state root in Stage 1A)
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
@@ -93,15 +111,16 @@ function AppInner() {
     }
   }, [messages, activeChatId]);
 
-  // Stage 1C-iii regression fix: clear composer when starting a new chat
+  // Stage 1C-iii regression fix: clear the CHAT draft when starting a new chat
   // (activeChatId transitions to null). Matches pre-1C-ii App handleNewChat.
+  // Only the Chat draft is cleared: unfinished Web and Apps text is not part of the chat.
   const prevActiveChatIdRef = useRef<string | null>(activeChatId);
   useEffect(() => {
     if (prevActiveChatIdRef.current !== null && activeChatId === null) {
-      setComposerInput('');
+      clearComposerDraft('chat');
     }
     prevActiveChatIdRef.current = activeChatId;
-  }, [activeChatId]);
+  }, [activeChatId, clearComposerDraft]);
 
 
   // Switch to reference state directly (from inspector modal)
@@ -109,7 +128,7 @@ function AppInner() {
     setCurrentScreen('chat');
     if (view === 'welcome') {
       newChat();
-      setComposerInput('');
+      clearComposerDraft('chat');
       setIsDrawerOpen(false);
     } else if (view === 'conversation') {
       setActiveChatId('chat-layout');
@@ -251,15 +270,18 @@ function AppInner() {
 
           {/* 3. ANCHORED PERSISTENT BOTTOM COMPOSER */}
           <Composer
-            input={composerInput}
-            setInput={setComposerInput}
+            input={drafts[mode]}
+            setInput={(text) => setComposerDraft(mode, text)}
+            clearDraft={clearComposerDraft}
             onSend={handleSendMessage}
             onToggleCompactMode={openTokensModal}
             mode={mode}
             onModeChange={setMode}
             showScrollDown={showScrollDown && mode === 'chat' && activeChatId !== null}
             onScrollDown={handleScrollToBottom}
-            disabled={isSending || mode !== 'chat'}
+            // True only while a Chat message is being sent. It blocks Chat only; it must never depend on the
+            // mode, or Web search would be blocked (the Web send button did nothing).
+            disabled={isSending}
           />
         </>
       )}

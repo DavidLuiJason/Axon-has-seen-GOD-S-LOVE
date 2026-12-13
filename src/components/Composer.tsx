@@ -20,6 +20,14 @@ import { QuickActionButton } from '../quickAction';
 import { getWebUiService } from '../web/ui/webUiService';
 import { useWebActiveTab } from '../web/ui/useWebUi';
 import { getWebKindPresentation } from '../web/ui/webKindStyle';
+import { WebSearchSubmitter } from '../web/ui/webSearchSubmit';
+import {
+  canComposerSend,
+  isComposerSendDisabled,
+  isComposerTextDisabled,
+  submitFromComposer,
+  type ComposerSubmitState,
+} from './composerSubmit';
 import {
   WebFindBar,
   WebTabBar,
@@ -51,7 +59,16 @@ interface ComposerProps {
   /** True while the chat is scrolled well above its newest message. */
   showScrollDown?: boolean;
   onScrollDown?: () => void;
+  /**
+   * True while a CHAT message is being sent. It blocks Chat only: Web search is blocked only by its own
+   * running search, and Apps never submits from here. Do not pass mode-based values.
+   */
   disabled?: boolean;
+  /**
+   * Empties one mode's draft. After a successful Web search the composer calls clearDraft('web', query),
+   * so the Chat and Apps drafts are never touched. Without it the current draft is emptied.
+   */
+  clearDraft?: (mode: AxonMode, onlyIfEquals?: string) => void;
 }
 
 const AXON_MODES: { id: AxonMode; label: string }[] = [
@@ -90,6 +107,7 @@ export const Composer: React.FC<ComposerProps> = ({
   showScrollDown = false,
   onScrollDown,
   disabled = false,
+  clearDraft,
 }) => {
   const [isAttachmentOpen, setIsAttachmentOpen] = useState(false);
   const [attachments, setAttachments] = useState<ComposerAttachment[]>([]);
@@ -110,6 +128,9 @@ export const Composer: React.FC<ComposerProps> = ({
   const isFindBarOpen = useIsFindBarOpen();
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  // One Web search at a time. A ref (not state) so a fast double tap is refused immediately.
+  const webSubmitterRef = useRef<WebSearchSubmitter | null>(null);
+  if (webSubmitterRef.current === null) webSubmitterRef.current = new WebSearchSubmitter();
   const attachMenuRef = useRef<HTMLDivElement>(null);
   const docInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
@@ -131,9 +152,14 @@ export const Composer: React.FC<ComposerProps> = ({
   const lastBarPushRef = useRef(0);
 
   const hasText = input.trim().length > 0;
-  const canSend =
-    (mode === 'chat' && (hasText || attachments.length > 0)) ||
-    (mode === 'web' && hasText);
+  const submitState: ComposerSubmitState = {
+    mode,
+    hasText,
+    hasAttachments: attachments.length > 0,
+    chatSendBlocked: disabled,
+    webSearchBusy: isWebSearching,
+  };
+  const canSend = canComposerSend(submitState);
   const showChipsRow =
     mode === 'chat' &&
     !isRecording &&
@@ -530,43 +556,26 @@ export const Composer: React.FC<ComposerProps> = ({
     setIsAttachmentOpen(false);
   };
 
-  const handleWebSearch = async () => {
-    const query = input.trim();
-    if (!query || isWebSearching) return;
-    setIsWebSearching(true);
-    try {
-      const service = getWebUiService();
-      if (!service.getState().activeTabId) {
-        const created = await service.newTab('normal');
-        if (!created.ok) {
-          showNotice(created.message);
-          return;
+  const handleWebSearch = () => {
+    const submitter = webSubmitterRef.current;
+    if (!submitter) return;
+    void submitter.submit(input, getWebUiService(), {
+      onBusyChange: setIsWebSearching,
+      onSuccess: (query) => {
+        // Clear the Web draft only (and only if it was not edited meanwhile); Chat and Apps drafts stay.
+        if (clearDraft) clearDraft('web', query);
+        else setInput('');
+        closeTabSwitcher();
+        if (textareaRef.current) {
+          textareaRef.current.style.height = '26px';
         }
-      }
-      const res = await service.search(query);
-      if (!res.ok) {
-        showNotice(res.message);
-        return;
-      }
-      setInput('');
-      closeTabSwitcher();
-      if (textareaRef.current) {
-        textareaRef.current.style.height = '26px';
-      }
-    } finally {
-      setIsWebSearching(false);
-    }
+      },
+      // The query stays in the box so it can be edited or retried.
+      onError: (message) => showNotice(message),
+    });
   };
 
-  const handleSubmit = (e?: React.FormEvent) => {
-    if (e) e.preventDefault();
-    if (!canSend || disabled) return;
-
-    if (mode === 'web') {
-      void handleWebSearch();
-      return;
-    }
-
+  const handleChatSend = () => {
     const textToSend = input.trim();
     const sentAttachments: ChatAttachment[] = attachments.map(
       ({ previewUrl: _previewUrl, ...rest }) => rest
@@ -590,6 +599,14 @@ export const Composer: React.FC<ComposerProps> = ({
     onSend(textToSend, {
       ...(sentAttachments.length > 0 ? { attachments: sentAttachments } : {}),
       ...(webGrounding ? { webGrounding: true } : {}),
+    });
+  };
+
+  const handleSubmit = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    submitFromComposer(submitState, {
+      onWeb: handleWebSearch,
+      onChat: handleChatSend,
     });
   };
 
@@ -793,7 +810,7 @@ export const Composer: React.FC<ComposerProps> = ({
                   onKeyDown={(e) => {
                     if (mode === 'web' && e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
-                      void handleWebSearch();
+                      handleSubmit();
                     }
                   }}
                   enterKeyHint={mode === 'web' ? 'search' : 'enter'}
@@ -802,7 +819,7 @@ export const Composer: React.FC<ComposerProps> = ({
                       ? webPresentation.searchPlaceholder
                       : MODE_PLACEHOLDERS[mode]
                   }
-                  disabled={mode === 'apps' || (mode === 'chat' && disabled)}
+                  disabled={isComposerTextDisabled(submitState)}
                   aria-label={
                     mode === 'web' ? 'Search or type a web address' : 'Message AXON'
                   }
@@ -920,9 +937,7 @@ export const Composer: React.FC<ComposerProps> = ({
                   <button
                     type="button"
                     onClick={canSend ? () => handleSubmit() : startRecording}
-                    disabled={
-                      canSend ? (mode === 'web' ? isWebSearching : disabled) : false
-                    }
+                    disabled={isComposerSendDisabled(submitState)}
                     aria-label={
                       canSend
                         ? mode === 'web'

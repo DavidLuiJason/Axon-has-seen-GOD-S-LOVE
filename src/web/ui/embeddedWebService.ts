@@ -21,7 +21,10 @@ const ok = <T>(value: T): WebResult<T> => Object.freeze({ ok: true as const, val
 const no = (reason: 'coming-soon' | 'not-available' | 'invalid' | 'failed', message: string): WebResult<never> => Object.freeze({ ok: false as const, reason, message });
 const isRows = (value: unknown): value is NativeRow[] => Array.isArray(value);
 
-export type EmbeddedServiceOptions = Readonly<{ delay?: (ms: number) => Promise<void>; thumbnailDelayMs?: number; guard?: boolean }>;
+export type EmbeddedServiceOptions = Readonly<{ delay?: (ms: number) => Promise<void>; thumbnailDelayMs?: number; guard?: boolean; commandTimeoutMs?: number }>;
+
+/** How long the screen waits for one native command before reporting that the browser did not answer. */
+const DEFAULT_COMMAND_TIMEOUT_MS = 15000;
 
 export class EmbeddedWebUiService extends MockWebUiService {
   private readonly plugin: EmbeddedPlugin;
@@ -34,6 +37,12 @@ export class EmbeddedWebUiService extends MockWebUiService {
   private lastInteractive: boolean | null = null;
   private lastHistoryUrl = new Map<string, string>();
   private restoring = true;
+  // Native pages are created and mapped to screen tabs strictly one job at a time (see exclusive()).
+  private nativeChain: Promise<unknown> = Promise.resolve();
+  private pendingJobs = 0;
+  private queuedSync: Promise<void> | null = null;
+  private creating = 0;
+  private deferredNativeState: Record<string, unknown> | null = null;
 
   constructor(plugin: EmbeddedPlugin, storage: EmbeddedStorage | null, options: EmbeddedServiceOptions = {}) {
     super();
@@ -80,8 +89,28 @@ export class EmbeddedWebUiService extends MockWebUiService {
   }
 
   // ---------- native bridge ----------
-  private async native(command: string, args: Record<string, unknown> = {}): Promise<EmbeddedReply> {
-    try { return await this.plugin.embed({ command, args }); } catch (error) { return { ok: false, message: error instanceof Error ? error.message : String(error) }; }
+  /** One native command. Never throws and never waits forever: a rejected call, a thrown error or silence becomes { ok: false, message }. */
+  private native(command: string, args: Record<string, unknown> = {}): Promise<EmbeddedReply> {
+    const limit = this.options.commandTimeoutMs ?? DEFAULT_COMMAND_TIMEOUT_MS;
+    return new Promise<EmbeddedReply>((resolve) => {
+      let settled = false;
+      const finish = (reply: EmbeddedReply) => { if (settled) return; settled = true; clearTimeout(timer); resolve(reply); };
+      const failed = (error: unknown): EmbeddedReply => ({ ok: false, message: error instanceof Error ? error.message : String(error) });
+      const timer = setTimeout(() => finish({ ok: false, message: 'The browser did not answer in time.' }), limit);
+      try { Promise.resolve(this.plugin.embed({ command, args })).then((reply) => finish(reply ?? { ok: false, message: 'The browser sent no answer.' }), (error) => finish(failed(error))); }
+      catch (error) { finish(failed(error)); }
+    });
+  }
+  /**
+   * Runs native jobs that create pages, map screen tabs to native pages or change which page is shown strictly one after
+   * another. Without this, two jobs started together (a new tab's sync, a viewport change, the first search) could each
+   * see "no native page yet" and create one, leaving a duplicate page and tabs mapped to the wrong page.
+   */
+  private exclusive<T>(job: () => Promise<T>): Promise<T> {
+    this.pendingJobs += 1;
+    const run = this.nativeChain.then(async () => { try { return await job(); } finally { this.pendingJobs -= 1; } });
+    this.nativeChain = run.then(() => undefined, () => undefined);
+    return run;
   }
   private async listen(): Promise<void> {
     try {
@@ -94,6 +123,9 @@ export class EmbeddedWebUiService extends MockWebUiService {
   private activeNormal(): WebTab | undefined { const tab = this.active(); return tab && tab.kind === 'normal' ? tab : undefined; }
 
   private onNativeState(data: Record<string, unknown>): void {
+    // A page is being created for a screen tab: its row may arrive before the reply that tells us its index.
+    // Adopting it now would add a stray blank tab, so keep the newest state and replay it once the page is mapped.
+    if (this.creating > 0) { this.deferredNativeState = data; return; }
     const rows = isRows(data.tabs) ? data.tabs : [];
     let tabs = [...this.state.tabs];
     // pages opened by a website (pop-ups, target=_blank) get their own screen tab
@@ -113,7 +145,9 @@ export class EmbeddedWebUiService extends MockWebUiService {
       }) : t));
     }
     const activeNative = this.nativeOrder[nativeActive];
-    if (activeNative && this.active() && this.nativeIndexOf(this.active()?.id ?? '') !== nativeActive && this.activeNormal() && rows.length > 0) activeTabId = activeNative;
+    // While a screen-initiated switch or search is still being carried out, the native page shown is about to change:
+    // following it now would flip the screen back to the previous tab.
+    if (this.pendingJobs === 0 && activeNative && this.active() && this.nativeIndexOf(this.active()?.id ?? '') !== nativeActive && this.activeNormal() && rows.length > 0) activeTabId = activeNative;
     this.set({ tabs, activeTabId });
   }
   private onPageFinished(row: NativeRow): void {
@@ -143,16 +177,37 @@ export class EmbeddedWebUiService extends MockWebUiService {
     if (reply.ok === true && typeof reply.dataUrl === 'string' && this.tab(tabId)) this.patch(tabId, { thumbnail: reply.dataUrl });
   }
 
-  /** Make the native page match the open tab: show its page, or hide the native layer. */
-  private async syncNative(): Promise<void> {
+  /**
+   * Create the native page for a screen tab and remember which native index it got. Runs only inside exclusive().
+   * State events that arrive while the page is being created are held and replayed after the mapping is set.
+   */
+  private async createNativePage(tab: WebTab, url: string): Promise<{ ok: true } | { ok: false; message: string }> {
+    this.creating += 1;
+    try {
+      const created = await this.native('newTab', { url });
+      if (created.ok !== true) return { ok: false, message: String(created.message ?? 'The page could not be opened.') };
+      const index = Number(created.index);
+      if (!Number.isInteger(index) || index < 0) return { ok: false, message: 'The browser did not say which page it opened.' };
+      this.nativeOrder[index] = tab.id;
+      return { ok: true };
+    } finally {
+      this.creating -= 1;
+      if (this.creating === 0 && this.deferredNativeState) {
+        const state = this.deferredNativeState;
+        this.deferredNativeState = null;
+        this.onNativeState(state);
+      }
+    }
+  }
+
+  /** Make the native page match the open tab: show its page, or hide the native layer. Runs only inside exclusive(). */
+  private async syncNativeNow(): Promise<void> {
     const tab = this.activeNormal();
     if (tab && tab.url) {
-      let index = this.nativeIndexOf(tab.id);
+      const index = this.nativeIndexOf(tab.id);
       if (index < 0) {
-        const created = await this.native('newTab', { url: tab.url });
-        if (created.ok !== true) return;
-        index = Number(created.index);
-        this.nativeOrder[index] = tab.id;
+        const created = await this.createNativePage(tab, tab.url);
+        if (!created.ok) return;
       } else {
         await this.native('switchTab', { index });
       }
@@ -161,36 +216,61 @@ export class EmbeddedWebUiService extends MockWebUiService {
       await this.native('hide');
     }
   }
+  /** Queue one sync. Calls made while a sync is still waiting to start share it: it reads the newest state when it runs. */
+  private syncNative(): Promise<void> {
+    if (this.queuedSync) return this.queuedSync;
+    const queued = this.exclusive(async () => { this.queuedSync = null; await this.syncNativeNow(); });
+    this.queuedSync = queued;
+    return queued;
+  }
+  /** Start a sync without waiting. Ordering is kept by the queue, so later native jobs (such as the first search) run after it. */
+  private fireSync(): void { void this.syncNative().catch(() => undefined); }
 
   // ---------- tabs ----------
-  override async newTab(kind: WebTabKind) { const result = await super.newTab(kind); void this.syncNative(); return result; }
+  override async newTab(kind: WebTabKind) { const result = await super.newTab(kind); this.fireSync(); return result; }
   override async switchTab(tabId: string) {
     const previous = this.state.activeTabId;
     if (previous && previous !== tabId && this.activeNormal()) await this.captureThumbnail(previous);
-    const result = await super.switchTab(tabId); void this.syncNative(); return result;
+    const result = await super.switchTab(tabId); this.fireSync(); return result;
   }
   override async closeTab(tabId: string) {
-    const index = this.nativeIndexOf(tabId);
-    if (index >= 0) { await this.native('closeTab', { index }); this.nativeOrder.splice(index, 1); }
+    await this.exclusive(async () => {
+      const index = this.nativeIndexOf(tabId);
+      if (index >= 0) { await this.native('closeTab', { index }); this.nativeOrder.splice(index, 1); }
+    });
     this.lastHistoryUrl.delete(tabId);
-    const result = await super.closeTab(tabId); void this.syncNative(); return result;
+    const result = await super.closeTab(tabId); this.fireSync(); return result;
   }
-  override async duplicateTab(tabId: string) { const result = await super.duplicateTab(tabId); void this.syncNative(); return result; }
-  override async reopenClosedTab(index: number) { const result = await super.reopenClosedTab(index); void this.syncNative(); return result; }
+  override async duplicateTab(tabId: string) { const result = await super.duplicateTab(tabId); this.fireSync(); return result; }
+  override async reopenClosedTab(index: number) { const result = await super.reopenClosedTab(index); this.fireSync(); return result; }
 
   // ---------- address and navigation ----------
   override async search(text: string) {
-    const tab = this.active();
-    if (!tab || tab.kind !== 'normal') return super.search(text);
-    const url = toUrl(text);
-    if (!url) return no('invalid', 'Type something to search or a web address.');
-    const index = this.nativeIndexOf(tab.id);
-    const reply = index < 0 ? await this.native('newTab', { url }) : await this.native('navigate', { url });
-    if (reply.ok !== true) return no('failed', String(reply.message ?? 'The page could not be opened.'));
-    if (index < 0) this.nativeOrder[Number(reply.index)] = tab.id;
-    this.patch(tab.id, { url, title: titleOf(url), loading: true, secure: url.startsWith('https://'), bookmarked: this.bookmarks.some((b) => b.url === url) });
-    if (this.viewport) await this.native('rect', { ...this.viewport });
-    return ok(null);
+    const first = this.active();
+    if (!first || first.kind !== 'normal') return super.search(text);
+    if (!toUrl(text)) return no('invalid', 'Type something to search or a web address.');
+    // One ordered job: it reads the open tab when it RUNS (after any tab sync queued before it), so the page is
+    // created once, mapped to the right tab, and the address is loaded in that same page.
+    return this.exclusive(async (): Promise<WebResult> => {
+      const tab = this.activeNormal();
+      if (!tab) return no('not-available', 'The tab was closed before the page could open.');
+      const url = toUrl(text);
+      if (!url) return no('invalid', 'Type something to search or a web address.');
+      const index = this.nativeIndexOf(tab.id);
+      if (index < 0) {
+        const created = await this.createNativePage(tab, url);
+        if (!created.ok) return no('failed', created.message);
+      } else {
+        // The native browser navigates its OWN open page, so first make sure that page is this tab's page.
+        const shown = await this.native('switchTab', { index });
+        if (shown.ok !== true) return no('failed', String(shown.message ?? 'The page could not be opened.'));
+        const reply = await this.native('navigate', { url });
+        if (reply.ok !== true) return no('failed', String(reply.message ?? 'The page could not be opened.'));
+      }
+      this.patch(tab.id, { url, title: titleOf(url), loading: true, secure: url.startsWith('https://'), bookmarked: this.bookmarks.some((b) => b.url === url) });
+      if (this.viewport) await this.native('rect', { ...this.viewport });
+      return ok(null);
+    });
   }
   private async simple(command: string, args: Record<string, unknown> = {}): Promise<WebResult> {
     const reply = await this.native(command, args);
@@ -251,7 +331,7 @@ export class EmbeddedWebUiService extends MockWebUiService {
   override setViewportRect(rect: WebViewportRect | null): void {
     super.setViewportRect(rect);
     if (rect) this.startGuard(); else this.stopGuard();
-    void this.syncNative();
+    this.fireSync();
   }
   private startGuard(): void {
     if (this.guardCleanup || this.options.guard === false || typeof document === 'undefined') return;
