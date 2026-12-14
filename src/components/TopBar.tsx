@@ -55,7 +55,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   }, [isOverflowOpen]);
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 py-3 bg-[#121315]/90 backdrop-blur-md transition-colors select-none">
+    <header data-axon-chrome="top" className="fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 py-3 bg-[#121315]/90 backdrop-blur-md transition-colors select-none">
       {/* Left zone: Menu button */}
       <div className="flex items-center">
         {/* Menu/Drawer button */}

@@ -25,10 +25,11 @@ export function clearDraft(drafts: ComposerDrafts, mode: AxonMode): ComposerDraf
 }
 
 /**
- * Empty one mode's draft only if it still holds exactly `expected`.
- * Used after a successful Web search: if the person kept typing while the page was opening,
- * the newer text stays.
+ * Empty one mode's draft only if it still holds what was submitted, ignoring spaces at the start and end.
+ * Used after a successful Web search: if the person kept typing while the page was opening, the newer text stays.
+ * Spaces are ignored because phone keyboards often leave one after a word ("Tiktok "), while the search
+ * itself uses the trimmed text ("Tiktok"); comparing them exactly left the typed text in the box after sending.
  */
 export function clearDraftIfEquals(drafts: ComposerDrafts, mode: AxonMode, expected: string): ComposerDrafts {
-  return drafts[mode] === expected ? setDraft(drafts, mode, '') : drafts;
+  return drafts[mode].trim() === expected.trim() ? setDraft(drafts, mode, '') : drafts;
 }

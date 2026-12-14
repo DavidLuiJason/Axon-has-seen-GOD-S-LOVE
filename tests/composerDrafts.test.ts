@@ -84,6 +84,17 @@ test('5b. a successful search does not clear Web text that was typed after the s
   assert.equal(app.drafts.web, 'google maps');
 });
 
+test('5c. the typed text is cleared even when the keyboard left a space after the word ("Tiktok " vs the searched "Tiktok")', () => {
+  const app = new AppModel();
+  app.switchTo('web'); app.type('Tiktok ');
+  app.webSearchSucceeded('Tiktok'); // the search itself uses the trimmed text
+  assert.equal(app.drafts.web, '');
+  app.type('  Tiktok'); app.webSearchSucceeded('Tiktok');
+  assert.equal(app.drafts.web, '');
+  app.type('Tiktok videos'); app.webSearchSucceeded('Tiktok');
+  assert.equal(app.drafts.web, 'Tiktok videos', 'different text is still kept');
+});
+
 test('6. a failed Web search preserves the Web draft (nothing is cleared)', () => {
   const app = new AppModel();
   app.type('chat words'); app.switchTo('web'); app.type('google');

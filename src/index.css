@@ -35,3 +35,22 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.22);
 }
+
+/*
+ * AXON Web on a phone: the web page is drawn by the phone BEHIND this see-through layer. While it is showing,
+ * the app's own dark background is cut away in the band where the page sits (the top bar and the composer
+ * keep it), otherwise the dark background covers the page and the Web screen looks blank.
+ * The Web screen sets data-axon-native-web and the two band edges.
+ */
+html[data-axon-native-web="on"] .axon-app-root {
+  background-color: transparent;
+  background-image: linear-gradient(
+    to bottom,
+    #121315 0,
+    #121315 var(--axon-native-top, 0px),
+    transparent var(--axon-native-top, 0px),
+    transparent var(--axon-native-bottom, 100%),
+    #121315 var(--axon-native-bottom, 100%),
+    #121315 100%
+  );
+}

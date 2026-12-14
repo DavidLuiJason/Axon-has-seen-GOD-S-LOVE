@@ -9,6 +9,7 @@ import {
   Copy,
   FolderMinus,
   FolderPlus,
+  Globe,
   Pin,
   PinOff,
   X,
@@ -213,8 +214,8 @@ export const WebTabCard: React.FC<WebTabCardProps> = React.memo(function WebTabC
 
   return (
     <div
-      className={`relative ${
-        useContentVisibility ? '[content-visibility:auto] [contain-intrinsic-size:auto_104px]' : ''
+      className={`relative h-full ${
+        useContentVisibility ? '[content-visibility:auto] [contain-intrinsic-size:auto_196px]' : ''
       }`}
     >
       <div
@@ -233,7 +234,7 @@ export const WebTabCard: React.FC<WebTabCardProps> = React.memo(function WebTabC
         onPointerCancel={clearLongPress}
         onContextMenu={handleContextMenu}
         aria-label={`${tab.title || 'New tab'} (${host})`}
-        className={`w-full text-left rounded-2xl bg-[#1E1F22] hover:bg-[#232428] p-3 transition-colors active:scale-[0.98] cursor-pointer select-none border ${
+        className={`w-full h-full text-left rounded-2xl bg-[#1E1F22] hover:bg-[#232428] p-3 transition-colors active:scale-[0.98] cursor-pointer select-none border ${
           isActive
             ? 'ring-1 ring-[#E85A3C] border-[#E85A3C]/50'
             : tab.kind === 'stealth'
@@ -265,9 +266,10 @@ export const WebTabCard: React.FC<WebTabCardProps> = React.memo(function WebTabC
           </button>
         </div>
 
-        {/* How the page looked, when the engine has a picture */}
-        {tab.thumbnail && (
-          <div className="mb-2 h-20 rounded-lg overflow-hidden border border-white/5 bg-[#17181B]">
+        {/* How the page looked, when the engine has a picture. The frame is always drawn, so a tab with no
+            picture yet (a new, empty tab) is exactly as tall as every other card. */}
+        <div className="mb-2 h-20 rounded-lg overflow-hidden border border-white/5 bg-[#17181B] flex items-center justify-center">
+          {tab.thumbnail ? (
             <img
               src={tab.thumbnail}
               alt=""
@@ -276,8 +278,10 @@ export const WebTabCard: React.FC<WebTabCardProps> = React.memo(function WebTabC
               draggable={false}
               className="w-full h-full object-cover object-top"
             />
-          </div>
-        )}
+          ) : (
+            <Globe size={22} className="text-[#3A3B40]" aria-hidden="true" />
+          )}
+        </div>
 
         {/* Title (2 lines) */}
         <div className="text-xs font-medium text-[#ECECEC] leading-snug line-clamp-2 min-h-[2.125rem]">

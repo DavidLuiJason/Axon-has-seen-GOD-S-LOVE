@@ -16,3 +16,10 @@
 3. Turn on airplane mode, search: the tab should show the browser's own error page and the text should be handled normally. Note what you see.
 4. Type text in Chat, switch to Web and Apps: the text must not follow.
 5. Open two tabs, search in the second, switch to the first and back: each tab keeps its own page.
+
+## Round 2: extra phone checks
+6. After a search, the page must be visible between the top bar and the composer, and scrolling/tapping the page must work.
+7. The text in the search box must disappear after you send, and the placeholder must come back.
+8. In the tab switcher every card must be the same size, including an empty New tab.
+9. Open the tab switcher and close it again: the page must come back (not a blank screen).
+If the page is still blank: send a screenshot of the Web screen right after a search, and one of the tab switcher.

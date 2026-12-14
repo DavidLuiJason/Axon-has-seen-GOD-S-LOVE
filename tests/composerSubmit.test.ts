@@ -158,6 +158,15 @@ test('7. a successful search clears only the Web draft', async () => {
   assert.deepEqual(model.drafts, { chat: 'chat words', web: '', apps: 'apps words' });
 });
 
+test('7a. a trailing space left by the keyboard does not stop the Web draft being cleared', async () => {
+  const { service, log } = fakeService();
+  const model = composerModel(service);
+  model.drafts = setDraft(model.drafts, 'web', 'Tiktok ');
+  model.submit(); await model.settle();
+  assert.deepEqual(log, ['search:Tiktok']);
+  assert.equal(model.drafts.web, '');
+});
+
 test('7b. text typed while the page was opening is kept (only the searched text is cleared)', async () => {
   const gate = deferred();
   const { service } = fakeService({ searchGate: gate });

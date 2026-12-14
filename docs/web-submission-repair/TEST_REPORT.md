@@ -36,3 +36,8 @@ This used a mock Web service in a desktop browser. It is not an Android test.
 | `npm run lint` / full repo `tsc` | dependencies and typings missing. |
 | Remaining ~185 test files of the full sweep | time. |
 | Android build, device test | no Android SDK or device: see `ANDROID_VERIFICATION.md`. |
+
+
+## ROUND 2 additions
+New tests (all pass): `webViewportRect.test.ts` 6/6, `webTabCardSize.test.ts` 2/2, `composerDrafts.test.ts` now 11 (adds the trailing-space case), `composerSubmit.test.ts` now 14 (adds it too). Re-run on the final code: `browserEmbeddedFirstSearch` 11/11, `browserEmbeddedService` 10/10, `webUi` 51, `quickAction` 26, all browser* suites listed above, `nativeWebUiService` 44, `browserRuntime150` 163, `browserAxonPageAgent` 8. `tsc --strict` on the new and changed pure files: clean.
+Rendered-app checks (desktop Chromium, sandbox only): 38/38 with the earlier mock Web service, and 10/10 with a phone-like fake native layer driving the real `EmbeddedWebUiService` (page rectangle between the bars, dark background cut away only there, touch guard reports the page touchable, one native page, text with a trailing space cleared). The equal-size tab cards are covered by a source check only; card heights were not measured in a browser (Tailwind is not installed here). Still NOT RUN: Vite build, repo lint, full 393-file sweep, Android build, phone test.

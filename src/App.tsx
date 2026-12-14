@@ -182,7 +182,7 @@ function AppInner() {
   };
 
   return (
-    <div className="relative w-full h-dvh bg-[#121315] text-[#ECECEC] font-sans antialiased overflow-hidden flex flex-col">
+    <div className="axon-app-root relative w-full h-dvh bg-[#121315] text-[#ECECEC] font-sans antialiased overflow-hidden flex flex-col">
       <ScreenGuard onOpenMenu={handleNonChatLogoClick}>
       {currentScreen === 'axon-source' ? (
         <AxonSourceScreen

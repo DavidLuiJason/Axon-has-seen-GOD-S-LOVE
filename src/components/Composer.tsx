@@ -612,7 +612,7 @@ export const Composer: React.FC<ComposerProps> = ({
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-20 pointer-events-none pb-4 px-4 sm:px-6">
-      <div className="relative max-w-[720px] mx-auto w-full flex flex-col items-end pointer-events-auto">
+      <div data-axon-chrome="bottom" className="relative max-w-[720px] mx-auto w-full flex flex-col items-end pointer-events-auto">
         {/* Overlaid status toast: positioned above composer so it never shifts the indicator row */}
         {notice && (
           <div

@@ -7,6 +7,7 @@ import React, { useEffect, useRef } from 'react';
 import { Capacitor } from '@capacitor/core';
 import { Globe, Lock, ShieldAlert } from 'lucide-react';
 import { useWebActiveTab } from '../../web/ui/useWebUi';
+import { computeWebViewportRect } from './webViewportRect';
 import { getWebKindPresentation } from '../../web/ui/webKindStyle';
 import { getWebUiService } from '../../web/ui/webUiService';
 import type { WebViewportRect } from '../../web/ui/webUiTypes';
@@ -53,6 +54,9 @@ export const AxonWebScreen: React.FC = () => {
   const isNative = Capacitor.isNativePlatform();
   const hasLoadedPage = Boolean(activeTab && activeTab.url);
   const isNativeLivePage = isNative && hasLoadedPage && !isTabSwitcherOpen;
+  // The measuring effect only needs to know whether a tab is open, not every change to that tab (loading progress,
+  // title...). Depending on the whole tab re-ran it, and reported "no area" to the engine, many times a second.
+  const hasActiveTab = Boolean(activeTab);
 
   // Connect Quick Action Web commands ('tab-switcher', 'find-in-page', 'new-tab')
   useEffect(() => {
@@ -90,7 +94,15 @@ export const AxonWebScreen: React.FC = () => {
   useEffect(() => {
     const service = getWebUiService();
 
-    if (isTabSwitcherOpen || !activeTab) {
+    const rootEl = document.documentElement;
+    const clearNativeWindow = () => {
+      rootEl.removeAttribute('data-axon-native-web');
+      rootEl.style.removeProperty('--axon-native-top');
+      rootEl.style.removeProperty('--axon-native-bottom');
+    };
+
+    if (isTabSwitcherOpen || !hasActiveTab) {
+      clearNativeWindow();
       if (lastReportedRectRef.current !== null) {
         lastReportedRectRef.current = null;
         service.setViewportRect(null);
@@ -108,17 +120,23 @@ export const AxonWebScreen: React.FC = () => {
       const node = pageAreaRef.current;
       if (!node) return;
       const box = node.getBoundingClientRect();
-      const width = Math.round(box.width);
-      const height = Math.round(box.height);
-      const nextRect: WebViewportRect | null =
-        width > 0 && height > 0
-          ? {
-              x: Math.round(box.left),
-              y: Math.round(box.top),
-              width,
-              height,
-            }
-          : null;
+      // The page may only use the free band between the fixed top bar and the fixed composer.
+      const topChrome = document.querySelector('[data-axon-chrome="top"]');
+      const bottomChrome = document.querySelector('[data-axon-chrome="bottom"]');
+      const nextRect: WebViewportRect | null = computeWebViewportRect(
+        box,
+        topChrome ? topChrome.getBoundingClientRect().bottom : null,
+        bottomChrome ? bottomChrome.getBoundingClientRect().top : null,
+      );
+
+      // While the phone's own page is showing, cut the app's dark background away in that band only.
+      if (nextRect && isNativeLivePage) {
+        rootEl.setAttribute('data-axon-native-web', 'on');
+        rootEl.style.setProperty('--axon-native-top', `${nextRect.y}px`);
+        rootEl.style.setProperty('--axon-native-bottom', `${nextRect.y + nextRect.height}px`);
+      } else {
+        clearNativeWindow();
+      }
 
       if (!rectsEqual(lastReportedRectRef.current, nextRect)) {
         lastReportedRectRef.current = nextRect;
@@ -137,6 +155,8 @@ export const AxonWebScreen: React.FC = () => {
     if (typeof ResizeObserver !== 'undefined') {
       observer = new ResizeObserver(scheduleMeasure);
       observer.observe(el);
+      // The composer grows and shrinks (long text, notices) and the keyboard moves it: follow it.
+      document.querySelectorAll('[data-axon-chrome]').forEach((chrome) => observer?.observe(chrome));
     }
 
     window.addEventListener('resize', scheduleMeasure);
@@ -153,12 +173,13 @@ export const AxonWebScreen: React.FC = () => {
       window.removeEventListener('resize', scheduleMeasure);
       vv?.removeEventListener('resize', scheduleMeasure);
       vv?.removeEventListener('scroll', scheduleMeasure);
+      clearNativeWindow();
       if (lastReportedRectRef.current !== null) {
         lastReportedRectRef.current = null;
         service.setViewportRect(null);
       }
     };
-  }, [isTabSwitcherOpen, activeTab]);
+  }, [isTabSwitcherOpen, hasActiveTab, isNativeLivePage]);
 
   if (isTabSwitcherOpen) {
     return <WebTabSwitcher />;
