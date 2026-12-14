@@ -16,7 +16,7 @@
     "cap:sync": "npx cap sync android",
     "cap:open": "npx cap open android",
     "android:assemble": "cd android && ./gradlew assembleDebug",
-    "prebuild": "node tools/snapshot.mjs",
+    "prebuild": "node tools/snapshot.mjs && node tools/build-axon-code.mjs",
     "predev": "node tools/snapshot.mjs",
     "test:snapshot": "node tools/snapshot.mjs --check",
     "test:foundation": "node tests/snapshot.test.mjs && python3 tests/autoUnpack.test.py && python3 tests/packDictionary.test.py && tsx tests/exportPool.test.ts"

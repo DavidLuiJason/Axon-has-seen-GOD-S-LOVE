@@ -480,11 +480,17 @@ dialog input, dialog select { display: block; width: 100%; min-height: 48px; mar
 .quicktools { flex: 0 0 104px; flex-wrap: wrap; align-content: flex-start; gap: 2px; padding: 3px; overflow-x: hidden; overflow-y: auto; }
 .panel-tabs { flex: 0 0 96px; flex-wrap: wrap; overflow: hidden; }
 .panel-tab { flex: 1 0 25%; min-width: 0; padding: 0 2px; }
-/* Short screen (soft keyboard open): keep room for the code. */
-@media (max-height: 700px) {
-  .main-layout { grid-template-rows: minmax(0, 1fr) 150px; }
-  .toolbar { flex-basis: 56px; }
+/* Inside the app the page is shorter than the phone screen. */
+@media (max-height: 780px) {
+  .main-layout { grid-template-rows: minmax(0, 1fr) 210px; }
+  .toolbar { flex-basis: 104px; }
   .quicktools { flex-basis: 54px; }
+}
+/* Very short screen (soft keyboard open): keep room for the code. */
+@media (max-height: 560px) {
+  .main-layout { grid-template-rows: minmax(0, 1fr) 130px; }
+  .toolbar { flex-basis: 56px; }
+  .panel-tabs { flex-basis: 48px; overflow-y: auto; }
 }
 @media (max-width: 360px) {
   .main-layout { grid-template-columns: 92px minmax(0, 1fr); }

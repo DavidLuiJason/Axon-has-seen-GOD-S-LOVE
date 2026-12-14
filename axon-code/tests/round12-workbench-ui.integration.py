@@ -72,7 +72,7 @@ async def main() -> int:
           };
         """)
         await page.add_script_tag(content=js, type='module')
-        await page.wait_for_function("document.querySelector('#outputText').textContent.includes('direct-user Workbench loaded')")
+        await page.wait_for_function("document.querySelector('#outputText').textContent.includes('AXON Code is ready')")
 
         await page.get_by_role('button', name='New Project').click()
         await page.locator('#projectNameInput').fill('R12 UI Integration')
@@ -139,7 +139,7 @@ async def main() -> int:
 
         await page.locator('[data-panel="resources"]').click()
         resource_text = await page.locator('#resourceText').inner_text()
-        checks.append(('R12-UI-07', 'Resource panel distinguishes exposed browser values from unavailable host/thermal data', 'Host runtime' in resource_text and 'Thermal / battery' in resource_text))
+        checks.append(('R12-UI-07', 'Resource panel distinguishes exposed browser values from unavailable host/thermal data', 'Connected computer' in resource_text and 'Thermal / battery' in resource_text))
 
         await page.locator('[data-panel="capabilities"]').click()
         capability_text = await page.locator('#capabilityList').inner_text()

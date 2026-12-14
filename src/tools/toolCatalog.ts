@@ -489,7 +489,8 @@ const HAND_CATALOG_TOOLS: readonly CatalogTool[] = [
     name: 'AXON Code',
     description: 'Write code, test it safely and report what passed.',
     groupId: 'code',
-    status: 'coming-soon',
+    status: 'available',
+    opens: 'tool-screen',
   },
   {
     id: 'code-formatter',

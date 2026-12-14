@@ -158,13 +158,13 @@ async function createProject(name) {
   if (!cleaned) throw new Error('Project name is required.');
   const project = { id: makeId(), name: cleaned, createdAt: Date.now(), updatedAt: Date.now(), schema: 'axon-direct-browser-project/v1' };
   await storePut('projects', project);
-  await storePut('files', { projectId: project.id, path: 'README.md', content: `# ${cleaned}\n\nCreated in the direct-user AXON Code Workbench.\n`, sizeBytes: new TextEncoder().encode(`# ${cleaned}`).byteLength, updatedAt: Date.now(), revision: 1, deleted: false });
+  await storePut('files', { projectId: project.id, path: 'README.md', content: `# ${cleaned}\n\nCreated in AXON Code.\n`, sizeBytes: new TextEncoder().encode(`# ${cleaned}`).byteLength, updatedAt: Date.now(), revision: 1, deleted: false });
   await openProject(project.id);
 }
 async function openProject(projectId) {
   const projects = await listProjects();
   const project = projects.find((row) => row.id === projectId);
-  if (!project) throw new Error('Project could not be found in this browser profile.');
+  if (!project) throw new Error('Project could not be found on this phone.');
   if (buffers.size && [...buffers.values()].some((buffer) => buffer.dirty)) {
     if (!confirm('There are unsaved changes. Discard them and open another project?')) return;
   }
@@ -224,7 +224,7 @@ async function openFile(path) {
   renderTabs();
   await renderExplorer();
   updateButtons();
-  $('editorStatus').textContent = 'Opened from this browser workspace';
+  $('editorStatus').textContent = 'Opened';
 }
 function renderTabs() {
   const tabs = $('tabs'); tabs.replaceChildren();
@@ -264,7 +264,7 @@ function updateLanguage(path) {
 function updateCursorStatus() {
   const text = codeEditor?.value ?? $('editor').value;
   const count = text.split('\n').length;
-  $('cursorStatus').textContent = `Ln ${count}, CodeMirror 6`;
+  $('cursorStatus').textContent = `Ln ${count}`;
   $('lineNumbers').textContent = Array.from({ length: count }, (_, index) => index + 1).join('\n');
 }
 function updateOutput(message, append = false) {
@@ -343,31 +343,37 @@ async function relocateActive(operation) {
 async function copySelection() {
   const selected = codeEditor.getSelection();
   if (!selected) throw new Error('Select text before copying.');
-  if (!navigator.clipboard?.writeText) throw new Error('Clipboard write access is unavailable in this browser context.');
+  if (!navigator.clipboard?.writeText) throw new Error('Clipboard write access is unavailable here.');
   await navigator.clipboard.writeText(selected); toast('Selection copied.');
 }
 async function cutSelection() {
   const selected = codeEditor.getSelection();
   if (!selected) throw new Error('Select text before cutting.');
-  if (!navigator.clipboard?.writeText) throw new Error('Clipboard write access is unavailable in this browser context.');
+  if (!navigator.clipboard?.writeText) throw new Error('Clipboard write access is unavailable here.');
   await navigator.clipboard.writeText(selected); codeEditor.replaceSelection(''); codeEditor.focus();
 }
 async function pasteClipboard() {
-  if (!navigator.clipboard?.readText) throw new Error('Clipboard read access is unavailable in this browser context.');
+  if (!navigator.clipboard?.readText) throw new Error('Clipboard read access is unavailable here.');
   const text = await navigator.clipboard.readText(); codeEditor.replaceSelection(text); codeEditor.focus();
 }
+function deliver(blob, name) {
+  if (window.parent !== window) { window.parent.postMessage({type: 'axon-code-save', name, blob}, window.location.origin); return; }
+  const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = name; document.body.append(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+window.addEventListener('message', (event) => {
+  if (event.source === window.parent && event.origin === window.location.origin && event.data?.type === 'axon-code-saved') { toast(event.data.message); updateOutput(event.data.message); }
+});
 function downloadActive() {
   if (!activePath) throw new Error('Open a file first.');
-  const blob = new Blob([codeEditor.value], {type:'text/plain;charset=utf-8'}); const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a'); anchor.href=url; anchor.download=activePath.split('/').at(-1); document.body.append(anchor); anchor.click(); anchor.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
-  updateOutput(`Downloaded ${activePath}.`);
+  const blob = new Blob([codeEditor.value], {type:'text/plain;charset=utf-8'}); deliver(blob, activePath.split('/').at(-1));
+  updateOutput(`Saving ${activePath}…`);
 }
 async function shareProject() {
   if (!activeProject) throw new Error('Open a project first.');
   const files = await listFiles();
-  if (!navigator.share || typeof File === 'undefined') { await exportProject('zip'); toast('Native sharing is unavailable; project ZIP download started.'); return; }
+  if (!navigator.share || typeof File === 'undefined') { await exportProject('zip'); toast('Sharing is not available here, so the project ZIP is being saved.'); return; }
   const file = new File([makeStoredZip(files)], `${activeProject.name}.zip`, {type:'application/zip'});
-  if (navigator.canShare && !navigator.canShare({files:[file]})) throw new Error('This browser cannot share project files. Use Export instead.');
+  if (navigator.canShare && !navigator.canShare({files:[file]})) throw new Error('This phone cannot share project files here. Use Export instead.');
   await navigator.share({title:`AXON Code: ${activeProject.name}`, files:[file]});
 }
 async function importFiles(fileList) {
@@ -445,8 +451,8 @@ async function exportProject(format) {
   if (format === 'zip') { blob = makeStoredZip(files); filename = `${activeProject.name.replace(/[^a-z0-9_-]+/gi,'-')}.zip`; }
   else if (format === 'json') { blob = new Blob([JSON.stringify({schema:'axon-direct-export/v1',project:activeProject,files:files.map((file)=>file.bytes?{path:file.path,omitted:'not a text file; use ZIP export'}:{path:file.path,content:file.content})},null,2)],{type:'application/json'}); filename = `${activeProject.name}.json`; }
   else { const body = files.map((file) => `===== ${file.path} =====\n${file.bytes ? '[not a text file; use ZIP export]' : file.content}`).join('\n\n'); blob = new Blob([format === 'md' ? `# ${activeProject.name}\n\n${body}` : body],{type:format==='md'?'text/markdown':'text/plain'}); filename = `${activeProject.name}.${format}`; }
-  const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href=url; anchor.download=filename; document.body.append(anchor); anchor.click(); anchor.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
-  updateOutput(`Exported ${files.length} file(s) as ${filename}. Review the exported contents before sharing.`); toast('Export started');
+  deliver(blob, filename);
+  updateOutput(`Exported ${files.length} file(s) as ${filename}. Review the exported contents before sharing.`); toast('Saving export…');
 }
 function installPreviewErrorBridge() {
   window.addEventListener('message', (event) => {
@@ -601,7 +607,7 @@ async function runBrowserJavaScript(mode = 'run') {
   activeRun = run;
   $('runButton').disabled = true;
   $('stopButton').disabled = false;
-  $('runStatus').textContent = 'Running in an opaque-origin worker…';
+  $('runStatus').textContent = 'Running…';
   void renderJobs();
   updateOutput(`Running ${runPath}…`);
   const finish = (message) => {
@@ -695,10 +701,10 @@ async function renderJobs() {
 async function refreshResources() {
   const rows = [];
   const memory = performance.memory?.usedJSHeapSize;
-  rows.push(`<div><strong>Browser memory</strong><span>${Number.isFinite(memory) ? `${(memory/1048576).toFixed(1)} MiB JS heap` : 'Not exposed'}</span></div>`);
+  rows.push(`<div><strong>Memory in use</strong><span>${Number.isFinite(memory) ? `${(memory/1048576).toFixed(1)} MiB JS heap` : 'Not reported'}</span></div>`);
   let storage = 'Not exposed';
   try { const estimate = await navigator.storage?.estimate?.(); if (estimate) storage = `${((estimate.usage||0)/1048576).toFixed(1)} / ${((estimate.quota||0)/1048576).toFixed(1)} MiB`; } catch {}
-  rows.push(`<div><strong>Storage</strong><span>${storage}</span></div><div><strong>Host runtime</strong><span>Not connected</span></div><div><strong>Thermal / battery</strong><span>Unavailable in browser</span></div>`);
+  rows.push(`<div><strong>Storage</strong><span>${storage}</span></div><div><strong>Connected computer</strong><span>None</span></div><div><strong>Thermal / battery</strong><span>Not available</span></div>`);
   $('resourceText').innerHTML = rows.join('');
 }
 
@@ -781,7 +787,7 @@ try {
     const record = last && (await listFiles()).find((file) => file.path === last && !file.bytes);
     if (record) await openFile(last);
   }
-  updateOutput(`AXON Code direct-user Workbench loaded.\n${projects.length} local project(s) found.\nThe browser workbench does not depend on AXON Brain. Native execution and terminal remain host-provider capabilities.`);
+  updateOutput(`AXON Code is ready.\n${projects.length} project(s) on this phone.\nJavaScript runs here. A terminal needs a connected computer.`);
 } catch (error) {
   updateOutput(`Workbench initialisation failed: ${error instanceof Error ? error.message : String(error)}`);
   toast('Local workspace could not initialise.');

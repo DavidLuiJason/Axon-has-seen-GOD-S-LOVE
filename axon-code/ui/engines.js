@@ -25,12 +25,14 @@ export function mountCodeMirror({parent, initialText='', onChange=()=>{}}) {
           if (update.docChanged) onChange(update.state.doc.toString());
         }),
         EditorView.theme({
-          '&': {height: '100%', backgroundColor: '#101820', color: '#dce5ee'},
+          '&': {height: '100%', backgroundColor: '#121315', color: '#ECECEC'},
           '.cm-scroller': {overflow: 'auto', fontFamily: 'ui-monospace, monospace', fontSize: '13px'},
-          '.cm-gutters': {backgroundColor: '#101820', color: '#65717e', border: 'none'},
-          '.cm-activeLine': {backgroundColor: '#18232d'},
-          '.cm-activeLineGutter': {backgroundColor: '#18232d'}
-        })
+          '.cm-gutters': {backgroundColor: '#121315', color: '#8a8d93', border: 'none'},
+          '.cm-activeLine': {backgroundColor: '#1c1e21'},
+          '.cm-activeLineGutter': {backgroundColor: '#1c1e21'},
+          '.cm-content': {caretColor: '#e85a3c'},
+          '.cm-cursor': {borderLeftColor: '#e85a3c'}
+        }, {dark: true})
       ]
     }),
     parent
@@ -68,7 +70,7 @@ export function mountXterm(parent, {onStatus=()=>{}}={}) {
           cursorBlink: true,
           fontFamily: 'ui-monospace, SFMono-Regular, Consolas, monospace',
           fontSize: 12,
-          theme: {background:'#0b1117', foreground:'#dce5ee', cursor:'#e85a3c'}
+          theme: {background:'#121315', foreground:'#ECECEC', cursor:'#e85a3c'}
         });
         const fit = new FitAddon();
         terminal.loadAddon(fit);

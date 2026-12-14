@@ -100,7 +100,7 @@ async function main() {
   assert(group('file-converter') === 'files-convert' && group('voice-cloner') === 'media' && group('text-to-speech') === 'media', 'the file converter and the voice tools are in their groups');
   assert(
     CATALOG_TOOLS.filter((t) => t.status === 'available').map((t) => t.id).sort().join(',') ===
-      'auto-clicker,axon-apps,axon-games,background-proof,batch-convert,calculator,case-converter,code-formatter,converter,date-calculator,device-profile,dictionary,document-reader,encoder-decoder,file-compare,file-converter,file-inspector,find-replace,hash-tool,interface-capture,json-viewer,loan-calculator,my-dictionary,number-to-words,password-generator,pattern-tester,percentage-helper,qr-maker,random-picker,screen-reader,sort-lines,split-bill,stopwatch,summarizer,tally-counter,text-cleaner,text-compare,text-counter,timer,video-frames,zip-tool',
+      'auto-clicker,axon-apps,axon-code,axon-games,background-proof,batch-convert,calculator,case-converter,code-formatter,converter,date-calculator,device-profile,dictionary,document-reader,encoder-decoder,file-compare,file-converter,file-inspector,find-replace,hash-tool,interface-capture,json-viewer,loan-calculator,my-dictionary,number-to-words,password-generator,pattern-tester,percentage-helper,qr-maker,random-picker,screen-reader,sort-lines,split-bill,stopwatch,summarizer,tally-counter,text-cleaner,text-compare,text-counter,timer,video-frames,zip-tool',
     'only tools that really work are marked available (pinned list: update it, on purpose, whenever a tool opens or closes)'
   );
 

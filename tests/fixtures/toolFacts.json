@@ -1402,7 +1402,7 @@
   "name": "AXON Code",
   "description": "Write code, test it safely and report what passed.",
   "group": "code",
-  "screen": false,
+  "screen": true,
   "chat": "not-built",
   "leftOut": false
  },
