@@ -499,3 +499,23 @@ dialog input, dialog select { display: block; width: 100%; min-height: 48px; mar
   .top-actions { gap: 4px; }
   .top-actions .button { padding-left: 7px; padding-right: 7px; }
 }
+
+/* Phone layout */
+.topbar .project-context { min-width: 0; overflow: hidden; }
+#trustBadge, #lineNumbers, .sidebar, .right-panel, .toolbar { display: none; }
+.main-layout { display: flex; flex-direction: column; position: relative; min-height: 0; flex: 1 1 auto; }
+.editor-area { flex: 1 1 auto; min-height: 0; }
+.quicktools { flex: 0 0 56px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; }
+.quicktools button { flex: 0 0 56px; }
+#runStatus { flex: 0 0 auto; padding: 6px 12px; border-left: 4px solid rgba(255,255,255,0.10); background: #18191C; color: #ECECEC; font-size: 13px; }
+#runStatus[data-state="busy"] { border-left-color: #e85a3c; animation: pulse 1s ease-in-out infinite alternate; }
+#runStatus[data-state="attention"] { border-left-color: #e85a3c; }
+@keyframes pulse { to { opacity: 0.5; } }
+body.menu .toolbar { display: flex; position: absolute; inset: 0; z-index: 20; flex-wrap: wrap; align-content: flex-start; overflow-y: auto; background: #121315; padding: 8px; gap: 8px; }
+body.menu .toolbar .button { flex: 1 0 30%; max-width: none; font-size: 13px; }
+body.files .sidebar, body.panel .right-panel { display: flex; flex-direction: column; position: absolute; inset: 0; z-index: 20; overflow-y: auto; background: #121315; }
+#closePanel { flex: 0 0 48px; }
+#liveInput:not([hidden]) { display: flex; gap: 8px; padding: 4px 0; }
+#liveField { flex: 1 1 auto; min-width: 0; background: #18191C; color: #ECECEC; border: 1px solid #e85a3c; border-radius: 8px; padding: 8px; }
+@media (prefers-reduced-motion: reduce) { #runStatus[data-state="busy"] { animation: none; } }
+#openProjectButton, #newProjectButton { display: none; }

@@ -6,6 +6,7 @@ import {classify, fileBytes, unzip, imageDataUrl, searchFiles, MAX_FILE_BYTES} f
 import * as runner from './runnerHost.js';
 import {installReviewTools} from './reviewTools.js';
 import {startPython} from './pythonHost.js';
+import {installMobile} from './mobile.js';
 const DB_NAME = 'axon-code-direct-workbench';
 const DB_VERSION = 1;
 const MAX_TEXT_FILE_BYTES = 2 * 1024 * 1024;
@@ -18,6 +19,23 @@ let openTabs = [];
 let buffers = new Map();
 let deletedFile = null;
 let toastTimer;
+let autoSaveTimer;
+async function autoSave() {
+  for (const [path, buffer] of buffers) {
+    if (!buffer.dirty) continue;
+    const content = buffer.content; const stored = await writeFile(path, content, buffer.revision);
+    buffer.revision = stored.revision; buffer.savedContent = content; buffer.dirty = buffer.content !== content;
+  }
+  renderTabs(); $('editorStatus').textContent = 'Saved';
+}
+// Typing must always belong to a file: open main.py (made if missing) or the first text file.
+async function ensureFile() {
+  if (!activeProject || activePath) return;
+  const files = (await listFiles()).filter((file) => !file.bytes);
+  const pick = files.find((file) => file.path === 'main.py') ?? files.find((file) => file.path !== 'README.md');
+  if (!pick) await writeFile('main.py', '');
+  await openFile(pick?.path ?? 'main.py');
+}
 const legacyEditor = $('editor');
 let codeEditor;
 let terminalEngine;
@@ -49,6 +67,7 @@ codeEditor = engineAdapters.mountCodeMirror({
   onChange(text) {
     legacyEditor.value = text;
     legacyEditor.dispatchEvent(new Event('input', {bubbles:true}));
+    clearTimeout(autoSaveTimer); autoSaveTimer = setTimeout(() => void autoSave().catch((error) => toast(`Not saved: ${error.message}`)), 600);
     updateCursorStatus();
   }
 });
@@ -160,6 +179,7 @@ async function createProject(name) {
   await storePut('projects', project);
   await storePut('files', { projectId: project.id, path: 'README.md', content: `# ${cleaned}\n\nCreated in AXON Code.\n`, sizeBytes: new TextEncoder().encode(`# ${cleaned}`).byteLength, updatedAt: Date.now(), revision: 1, deleted: false });
   await openProject(project.id);
+  await ensureFile();
 }
 async function openProject(projectId) {
   const projects = await listProjects();
@@ -254,6 +274,7 @@ function updateButtons() {
   const hasProject = Boolean(activeProject); const hasFile = Boolean(activePath);
   $('newFileButton').disabled = !hasProject; $('saveButton').disabled = !hasFile; $('saveAllButton').disabled = !hasProject;
   $('deleteButton').disabled = !hasFile; $('runButton').disabled = !hasFile || Boolean(activeRun) || Boolean(pythonRun); $('renameButton').disabled = !hasFile; $('moveButton').disabled = !hasFile; $('undoDeleteButton').disabled = !deletedFile; $('previewButton').disabled = !hasProject; $('testButton').disabled = !hasProject || Boolean(activeRun) || Boolean(pythonRun); $('exportButton').disabled = !hasProject;
+  $('editorHost').inert = !hasFile; $('checkButton').disabled = !hasFile; $('formatButton').disabled = !hasFile;
   for (const id of ['clearEditorButton','selectAllButton','copyButton','cutButton','pasteButton','downloadButton','shareButton']) $(id).disabled = !hasFile;
 }
 function updateLanguage(path) {
@@ -546,6 +567,15 @@ async function stopBrowserRun(reason = 'Stopped by user.') {
   $('runStatus').textContent = reason;
   updateOutput(`\n${reason}`, true);
 }
+function askLine(onStop) {
+  const row = $('liveInput'); const field = $('liveField');
+  row.hidden = false; field.value = ''; field.focus();
+  return new Promise((resolve) => {
+    const done = (value) => { row.hidden = true; row.onsubmit = null; resolve(value); };
+    row.onsubmit = (event) => { event.preventDefault(); done(field.value); };
+    onStop(() => done(null));
+  });
+}
 async function runPythonFile() {
   if (pythonRun || activeRun) throw new Error('Stop the current run first.');
   $('runStatus').textContent = 'Preparing…';
@@ -553,12 +583,24 @@ async function runPythonFile() {
   const sources = await projectSources();
   const path = activePath;
   switchPanel('output'); updateOutput(`Run ${path}`);
-  const run = startPython(sources.get(path), [...sources].map(([name, content]) => ({path: name, content})), (state) => { $('runStatus').textContent = state; }, $('stdinInput').value.split('\n').filter((line, i, all) => i < all.length - 1 || line !== ''));
-  pythonRun = run; updateButtons(); $('stopButton').disabled = false;
+  const answers = $('stdinInput').value.split('\n').filter((line, n, all) => n < all.length - 1 || line !== '');
+  const seed = Date.now() % 2147483647;
+  const files = [...sources].map(([name, content]) => ({path: name, content}));
   let result;
-  try { result = await run.done; }
-  catch (error) { result = {status: 'failed', stdout: '', stderr: '', message: error.message}; }
-  finally { pythonRun = null; $('stopButton').disabled = true; updateButtons(); }
+  // input(): the program is run again with every answer so far; the fixed seed keeps random numbers the same.
+  for (;;) {
+    const run = startPython(sources.get(path), files, (state) => { $('runStatus').textContent = state; }, answers, seed);
+    pythonRun = run; updateButtons(); $('stopButton').disabled = false;
+    try { result = await run.done; }
+    catch (error) { result = {status: 'failed', stdout: '', stderr: '', message: error.message}; }
+    if (result.status !== 'failed' || !result.message.includes('AxonNeedsInput')) break;
+    updateOutput(`Run ${path}\n${result.stdout}`);
+    $('runStatus').textContent = 'Waiting for your answer';
+    const answer = await askLine((stop) => { pythonRun = {stop}; });
+    if (answer === null) { result = {status: 'stopped', stdout: result.stdout, stderr: '', message: 'Stopped by user.'}; break; }
+    answers.push(answer);
+  }
+  pythonRun = null; $('stopButton').disabled = true; updateButtons();
   const ok = result.status === 'completed';
   $('runStatus').textContent = ok || result.status === 'stopped' ? result.message : `Failed: ${result.message.split('\n').filter(Boolean).pop()}`;
   updateOutput([`Run ${path}`, result.stdout, result.stderr, result.message].filter(Boolean).join('\n'));
@@ -761,7 +803,7 @@ $('previewButton').addEventListener('click',()=>void previewProject().catch((err
 $('exportButton').addEventListener('click',()=>$('exportDialog').showModal());
 $('exportConfirm').addEventListener('click',(event)=>{event.preventDefault();$('exportDialog').close();void exportProject($('exportFormat').value).catch((error)=>toast(error.message));});
 $('paletteButton').addEventListener('click',showPalette);
-$('settingsButton').addEventListener('click',()=>$('infoDialog').showModal());
+installMobile();
 document.querySelectorAll('[data-panel]').forEach((button)=>button.addEventListener('click',()=>{switchPanel(button.dataset.panel);if(button.dataset.panel==='resources')void refreshResources();if(button.dataset.panel==='capabilities')void loadCapabilities();if(button.dataset.panel==='jobs')void renderJobs();}));
 window.addEventListener('beforeunload',(event)=>{ if (activeRun) { try { activeRun.worker.terminate(); } catch {} }if ([...buffers.values()].some((buffer)=>buffer.dirty)) {event.preventDefault();event.returnValue='';}});
 window.addEventListener('keydown',(event)=>{if ((event.ctrlKey||event.metaKey)&&event.shiftKey&&event.key.toLowerCase()==='p'){event.preventDefault();showPalette();}});
@@ -780,12 +822,13 @@ try {
   });
   db = await openDatabase(); browserJobs = new BrowserJobService(await openJobDatabase()); runDispatcher = new RunDispatcher(browserJobs); await browserJobs.interruptRunning(); installPreviewErrorBridge(); await refreshResources(); await loadCapabilities();
   const projects = await listProjects();
-  if (projects.length) await openProject(projects[0].id);
+  if (projects.length) await openProject(projects[0].id); else await createProject('My code');
   if (activeProject) {
     // After a restart, return to the file that was open.
     let last = null; try { last = localStorage.getItem(`axon-code-last:${activeProject.id}`); } catch {}
     const record = last && (await listFiles()).find((file) => file.path === last && !file.bytes);
     if (record) await openFile(last);
+    await ensureFile();
   }
   updateOutput(`AXON Code is ready.\n${projects.length} project(s) on this phone.\nJavaScript runs here. A terminal needs a connected computer.`);
 } catch (error) {

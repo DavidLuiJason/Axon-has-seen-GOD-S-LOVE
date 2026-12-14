@@ -41,7 +41,8 @@
       <div class="top-actions">
         <button id="openProjectButton" class="button ghost">Open</button>
         <button id="newProjectButton" class="button primary">New</button>
-        <button id="settingsButton" class="icon-button" aria-label="Screen information" title="Screen information">⋯</button>
+        <button id="filesButton" class="button ghost">Files</button>
+        <button id="settingsButton" class="icon-button" aria-label="More options" title="More options">⋯</button>
       </div>
     </header>
 
@@ -74,7 +75,7 @@
 
       <aside class="right-panel" aria-label="Extra panels">
         <div class="panel-tabs"><button class="panel-tab active" data-panel="output">Output</button><button class="panel-tab" data-panel="problems">Problems</button><button class="panel-tab" data-panel="changes">Changes</button><button class="panel-tab" data-panel="preview">Preview</button><button class="panel-tab" data-panel="resources">Resources</button><button class="panel-tab" data-panel="terminal">Terminal</button><button class="panel-tab" data-panel="capabilities">Capabilities</button><button class="panel-tab" data-panel="jobs">Jobs</button></div>
-        <section class="panel-content" id="outputPanel"><div class="panel-title">Output</div><label for="stdinInput">Typed input</label><textarea id="stdinInput" rows="3" maxlength="4096" placeholder="Enter one line at a time."></textarea><div id="runStatus" role="status">Not running</div><pre id="outputText">AXON Code is ready. Your projects stay on this phone.
+        <section class="panel-content" id="outputPanel"><div class="panel-title">Output</div><label for="stdinInput">Typed input</label><textarea id="stdinInput" rows="3" maxlength="4096" placeholder="Enter one line at a time."></textarea><div id="runStatus" role="status">Not running</div><form id="liveInput" hidden><input id="liveField" aria-label="Your answer" placeholder="Type your answer" autocomplete="off" autocapitalize="off"><button class="button primary">Send</button></form><pre id="outputText">AXON Code is ready. Your projects stay on this phone.
 
 AXON Brain is not needed here.</pre></section>
         <section class="panel-content hidden" id="problemsPanel"><div class="panel-title">Problems</div><div id="problemsText" class="notice">Project checks are not connected here. More detailed checks need an AXON Code connection from the app.</div></section>

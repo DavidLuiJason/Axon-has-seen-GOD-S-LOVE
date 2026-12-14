@@ -2,7 +2,6 @@
 // It never stops the app build: on failure the Code screen shows the reason instead.
 import { execSync } from 'node:child_process';
 import { appendFileSync, cpSync, existsSync, mkdirSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
-import { basename } from 'node:path';
 
 const code = 'axon-code';
 const out = 'public/axon-code';
@@ -17,8 +16,9 @@ try {
   }
   run('npm run build');
   run('node tools/build-ui.mjs');
-  // Python is an optional download, not part of the app (decision D2).
-  cpSync(`${code}/build/ui`, out, { recursive: true, filter: (path) => !/^(pyodide|python_stdlib)/.test(basename(path)) });
+  // Python ships inside the app (owner 2026-12-14, replaces decision D2).
+  cpSync(`${code}/build/ui`, out, { recursive: true });
+  if (!existsSync(`${out}/python_stdlib.zip`)) throw new Error('The Python files are missing from the build.');
   if (!existsSync(`${out}/index.html`)) throw new Error('The build produced no page.');
   mkdirSync('public/docs', { recursive: true });
   copyFileSync(`${code}/docs/CAPABILITY_REGISTRY.json`, 'public/docs/CAPABILITY_REGISTRY.json');
