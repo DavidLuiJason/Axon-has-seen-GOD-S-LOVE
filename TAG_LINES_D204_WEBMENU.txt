@@ -1,0 +1,1 @@
+2026-12-14 | D204 WEB 3-DOT MENU FIX [files: src/App.tsx (TopBar now gets mode and onOpenSettings)]. Owner check: open Web, tap the 3-dot button: the browser menu shows, not Interface Capture. NOT run: tsc, tests, cloud build, phone.

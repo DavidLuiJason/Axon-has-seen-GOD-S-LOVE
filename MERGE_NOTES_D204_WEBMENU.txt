@@ -1,0 +1,6 @@
+FROM: Director 204 (D204), Claude account, lane = AXON Web. Fix: Web 3-dot menu missing.
+No wrapper folder: copy into the repo root (one file: src/App.tsx).
+CAUSE: App.tsx rendered <TopBar> without mode and onOpenSettings, so the top bar always thought it was in Chat and showed the Chat menu (Interface Capture / Design System Tokens / Share Space) even on Web. The Web menu (src/components/web/WebMenu.tsx) was never removed; it just was never reached.
+CHANGE: two added lines in the <TopBar ...> block: mode={mode} and onOpenSettings={() => setIsSettingsModalOpen(true)}. Nothing else in the file changed.
+OTHER DIRECTORS: if another Director changed src/App.tsx after your repo zip, do NOT drop this file; upload the current src/App.tsx to D204 and ask for a rebased copy. The fix is just those two lines.
+NOT RUN: tsc, tests, cloud build, phone (no node_modules in the sandbox).

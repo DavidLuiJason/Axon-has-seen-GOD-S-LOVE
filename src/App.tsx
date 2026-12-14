@@ -241,6 +241,8 @@ function AppInner() {
           <TopBar
             onOpenDrawer={() => setIsDrawerOpen(true)}
             onOpenInfo={openTokensModal}
+            mode={mode}
+            onOpenSettings={() => setIsSettingsModalOpen(true)}
           />
 
           {/* 2. INDEPENDENT SCROLLING VIEWPORT AREA */}
