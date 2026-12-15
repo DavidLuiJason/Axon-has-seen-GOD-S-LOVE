@@ -1,0 +1,19 @@
+FROM: Independent verifier of RETURN_P00_FINAL.zip. Brain V10.2, part P00 (foundation / handover contracts). No wrapper folder: copy into the repo root. This is an ADD-ONLY overlay: 13 new files in src/brain/v10/p00/ and 2 new tests in tests/. It overwrites nothing and edits no existing file.
+VERDICT: ACCEPTED_WITH_LIMITATIONS (merge-ready; limits below are inherent to a contracts-only part, none blocks the merge).
+SOURCE: Axon-has-seen-GOD-S-LOVE-main.zip, SHA-256 64133ff12c535bda703b6d99ff23447d7f1247b2a1a957f8bacbf08c7a2d3a41 (the A1 baseline, exact match). Overlay applied on a clean copy.
+MEASURED (clean copy, Node 22, tsc 6.0.3, tsx):
+ - Strict typecheck of the 15 files: PASS (also with the repo's isolatedModules/DOM-lib flags).
+ - tests/v10-p00-catalog.test.ts: PASS, 109 checks. tests/v10-p00-messages.test.ts: PASS, 513 checks (via tsx, the repo's official runner).
+ - Write allowlist: 0 files outside src/brain/v10/p00/** and tests/v10-p00-*.test.ts. 301/301 files of SOURCE_BRAIN_SCOPE_SHA256.csv match.
+ - Catalog vs PART_P00.md: 51/51 rows, 63 message variants, 153/153 row obligation IDs, sender/recipient sets match.
+ - 12 independent probes of my own (wrong sender for H-26/H-18/H-38, alias as sender, wildcard recipient, 8 or 10 seat reports, smuggled permission/action, bad effect, bad/NaN deadline, __proto__ payload): all rejected as required.
+ - Full existing suite (356 files) with P00 on top: 323 pass; the 33 non-passing are all on the Director's documented baseline (missing packages, slow tests, the 7 known failures) or were slow under load and pass alone, identically with and without P00. No regression.
+ - brainBoundary, roadmapSize, mindPipeline, brain, brainGolden: PASS. Nothing outside src/brain/v10 imports P00 (only its own 2 tests do). Live chat untouched, no setting added: P00 is inert.
+LIMITS (carry forward, do not hide):
+ 1. node run.mjs cannot load tests/v10-p00-messages.test.ts: fakes.ts uses a constructor parameter property, which Node's strip-only mode rejects. Use tsx / npm run test:all (the official path; passes). One existing file in src/brain does the same. Optional tiny fix later, not needed to merge.
+ 2. All 51 rows stay DIRECTOR_NORMALIZED (never SOURCE_VERIFIED / BUILD_READY). Of 153 obligations only 3 are directly guard-tested; the rest are BLOCKED_CARRIER_BEHAVIOR until their carrier parts (P01...) are built. This is expected for a contracts-only part.
+ 3. 13 open questions are listed in OPEN_QUESTIONS.md (e.g. no owner-approved global error vocabulary; authority/grant schema; some deep payload fields typed Json). None is invented as law.
+ 4. NOT_RUN: npm run test:all with real node_modules, lint, vite build, APK, device, live bus. Repo build/APK are not affected: no existing file changed.
+ 5. Candidate-merge caveat: the builder could not byte-compare the earlier ChatGPT archive; it says so and does not claim a three-way merge.
+ 6. Only the owner promotes to protected MAIN.
+FOR P01: build on this overlay. Start from the same A1 baseline plus this overlay (Phase 0: one baseline for the whole build; accepted parts are laid on top in section 13.4 order). P00 prerequisites for P01: satisfied.

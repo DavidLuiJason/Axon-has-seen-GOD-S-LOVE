@@ -1,0 +1,2 @@
+APPEND TO MERGE_TAG.txt (newest first, top):
+2026-12-15 | BRAIN V10.2 P00 FOUNDATION CONTRACTS [files: src/brain/v10/p00/{aliasTable,aliases,catalogTypes,catalogValidator,fakes,handoverCatalog,index,message,participants,payloads,ports,settings,vocabulary}.ts (new), tests/v10-p00-catalog.test.ts, tests/v10-p00-messages.test.ts (new)] ACCEPTED_WITH_LIMITATIONS: 51 handover rows, 153 obligation IDs, typed BrainMessage + validators; strict tsc clean, 622 checks pass under tsx; add-only, inert (not wired into live chat); rows stay DIRECTOR_NORMALIZED.
