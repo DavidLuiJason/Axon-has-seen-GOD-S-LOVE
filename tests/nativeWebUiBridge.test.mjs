@@ -9,6 +9,10 @@ import { mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// A real @capacitor/core (installed in the cloud build) reports Android when this bridge object exists;
+// the made-up stub below reports Android by itself. Either way these tests see Android.
+globalThis.androidBridge = { postMessage() {} };
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const capacitorPackage = join(root, 'node_modules/@capacitor/core');
 const madeStub = !existsSync(join(capacitorPackage, 'package.json'));

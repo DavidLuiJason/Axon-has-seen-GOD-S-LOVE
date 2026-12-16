@@ -262,3 +262,17 @@ fi
 
 echo "==> Overlay applied successfully."
 echo "Next: npx cap sync android && cd android && ./gradlew assembleDebug"
+
+# AXON: when the APK build fails, copy the real Gradle error into the run summary (so one report has everything).
+mkdir -p "$HOME/.gradle/init.d"
+cat > "$HOME/.gradle/init.d/axon-report.gradle" <<'GRADLE'
+gradle.buildFinished { result ->
+  def summary = System.getenv('GITHUB_STEP_SUMMARY')
+  if (result.failure != null && summary) {
+    def lines = []; def cause = result.failure; int n = 0
+    while (cause != null && n < 6) { lines << String.valueOf(cause.message).take(600); cause = cause.cause; n++ }
+    new File(summary).append("\nAPK build: FAILED. Gradle said:\n```\n" + lines.join('\n') + "\n```\n")
+  }
+}
+GRADLE
+echo "    + Gradle failure reporter installed"
