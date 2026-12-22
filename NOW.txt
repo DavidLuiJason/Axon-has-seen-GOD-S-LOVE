@@ -1,1 +1,1 @@
-2026-12-14 | roadmap v21.3 | D56 AXON-CODE-CI-FIX | NEXT: owner uploads zip, sends the run summary | READ DIRECTOR_NAP.txt
+2026-12-16 | roadmap v21.3 | D56 AXON-CODE-SELFCHECK | NEXT: owner runs menu > Self-check on the phone and sends a screenshot | READ DIRECTOR_NAP.txt

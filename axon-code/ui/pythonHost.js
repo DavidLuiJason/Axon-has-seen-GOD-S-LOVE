@@ -13,7 +13,7 @@ async function loadPack() {
   const assets = new Map(); const manifest = [];
   for (const name of NAMES) {
     const response = await fetch(base + name).catch(() => null);
-    if (!response?.ok) throw new Error('Python is not installed here.');
+    if (!response?.ok) throw new Error(`Python is not installed here: ${name} is missing (${response ? `status ${response.status}` : 'could not be fetched'}).`);
     const bytes = new Uint8Array(await response.arrayBuffer());
     const listed = report?.assets.find((asset) => asset.file === name);
     if (report && !listed) throw new Error(`Python file ${name} is not listed in the build report; refused.`);
@@ -21,6 +21,8 @@ async function loadPack() {
   }
   return pack = {assets, manifest};
 }
+
+export async function listPythonFiles() { const {assets} = await loadPack(); return [...assets].map(([name, bytes]) => `${name} ${(bytes.length / 1048576).toFixed(1)} MB`); }
 
 /** Returns {done, stop}. `done` always settles, also after stop(). */
 export function startPython(source, files, onState, stdin = [], seed = 1) {

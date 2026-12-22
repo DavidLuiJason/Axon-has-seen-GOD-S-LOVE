@@ -5,12 +5,20 @@ import {RunDispatcher} from './runDispatcher.js';
 import {classify, fileBytes, unzip, imageDataUrl, searchFiles, MAX_FILE_BYTES} from './projectIO.js';
 import * as runner from './runnerHost.js';
 import {installReviewTools} from './reviewTools.js';
-import {startPython} from './pythonHost.js';
+import {startPython, listPythonFiles} from './pythonHost.js';
 import {installMobile} from './mobile.js';
 const DB_NAME = 'axon-code-direct-workbench';
 const DB_VERSION = 1;
 const MAX_TEXT_FILE_BYTES = 2 * 1024 * 1024;
 const $ = (id) => document.getElementById(id);
+// A silent failure is the worst kind: any page error is shown in the status bar and the output.
+const showError = (what) => {
+  const text = String(what?.stack || what?.message || what).slice(0, 600);
+  $('runStatus').textContent = `Error: ${text.split('\n')[0].slice(0, 120)}`;
+  $('outputText').textContent += `\nPAGE ERROR: ${text}`;
+};
+addEventListener('error', (event) => showError(event.error ?? event.message));
+addEventListener('unhandledrejection', (event) => showError(event.reason));
 const dialogs = ['projectDialog', 'newFileDialog', 'paletteDialog', 'exportDialog', 'infoDialog'];
 let db;
 let activeProject = null;
@@ -576,6 +584,37 @@ function askLine(onStop) {
     onStop(() => done(null));
   });
 }
+// One tap that tests every part and says which one fails, with the time each took on this phone.
+async function selfCheck() {
+  const lines = ['SELF-CHECK (AXON Code, phone fix 2)']; const started = Date.now();
+  $('runStatus').textContent = 'Running self-check…'; switchPanel('output');
+  const show = () => updateOutput(lines.join('\n'));
+  let failed = 0;
+  const step = async (name, work) => {
+    const t = Date.now(); show();
+    try { const note = await work(); lines.push(`PASS  ${name}${note ? ` (${note})` : ''}  ${Date.now() - t} ms`); }
+    catch (error) { failed += 1; lines.push(`FAIL  ${name}: ${String(error?.message ?? error).slice(0, 500)}`); }
+    show();
+  };
+  await step('Editor answers', () => { if (typeof codeEditor?.value !== 'string') throw new Error('the editor did not start'); return `${codeEditor.value.length} characters`; });
+  await step('Project storage', async () => { const files = await listFiles(); return `${files.length} files in ${activeProject?.name ?? 'no project'}`; });
+  await step('Python files inside the app', async () => (await listPythonFiles()).join(', '));
+  const python = async (source, answers) => { const run = startPython(source, [], (state) => { $('runStatus').textContent = state; }, answers, 1); return run.done; };
+  await step('Python starts and runs', async () => {
+    const result = await Promise.race([python('print(6 * 7)', []), new Promise((_, no) => setTimeout(() => no(new Error('no answer after 90 s')), 90000))]);
+    if (result.status !== 'completed' || !result.stdout.includes('42')) throw new Error(`${result.status}: ${result.message} ${result.stderr}`);
+    return result.stdout.trim();
+  });
+  await step('Python input() asks and answers', async () => {
+    const asks = await python('input("Name? ")', []);
+    if (!(asks.status === 'failed' && asks.message.includes('AxonNeedsInput'))) throw new Error(`it did not ask: ${asks.status} ${asks.message}`);
+    const done = await python('name = input("Name? ")\nprint("Hi", name)', ['Ann']);
+    if (!done.stdout.includes('Hi Ann')) throw new Error(`${done.status}: ${done.message} ${done.stdout}`);
+    return done.stdout.trim().replace(/\n/g, ' / ');
+  });
+  lines.push('', failed ? `RESULT: ${failed} check(s) FAILED. Send a screenshot of this text.` : 'RESULT: all checks passed.', `Total ${Math.round((Date.now() - started) / 1000)} s`);
+  show(); $('runStatus').textContent = failed ? `Self-check: ${failed} failed` : 'Completed self-check: all passed';
+}
 async function runPythonFile() {
   if (pythonRun || activeRun) throw new Error('Stop the current run first.');
   $('runStatus').textContent = 'Preparing…';
@@ -803,7 +842,7 @@ $('previewButton').addEventListener('click',()=>void previewProject().catch((err
 $('exportButton').addEventListener('click',()=>$('exportDialog').showModal());
 $('exportConfirm').addEventListener('click',(event)=>{event.preventDefault();$('exportDialog').close();void exportProject($('exportFormat').value).catch((error)=>toast(error.message));});
 $('paletteButton').addEventListener('click',showPalette);
-installMobile();
+installMobile({selfCheck});
 document.querySelectorAll('[data-panel]').forEach((button)=>button.addEventListener('click',()=>{switchPanel(button.dataset.panel);if(button.dataset.panel==='resources')void refreshResources();if(button.dataset.panel==='capabilities')void loadCapabilities();if(button.dataset.panel==='jobs')void renderJobs();}));
 window.addEventListener('beforeunload',(event)=>{ if (activeRun) { try { activeRun.worker.terminate(); } catch {} }if ([...buffers.values()].some((buffer)=>buffer.dirty)) {event.preventDefault();event.returnValue='';}});
 window.addEventListener('keydown',(event)=>{if ((event.ctrlKey||event.metaKey)&&event.shiftKey&&event.key.toLowerCase()==='p'){event.preventDefault();showPalette();}});

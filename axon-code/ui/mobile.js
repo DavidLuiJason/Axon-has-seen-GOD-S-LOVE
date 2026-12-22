@@ -1,12 +1,13 @@
 // Phone layout: code first. Run and Stop stay on top; files, actions and panels open only when asked.
 const $ = (id) => document.getElementById(id);
-export function installMobile() {
+export function installMobile(hooks = {}) {
   const body = document.body; const top = document.querySelector('.top-actions');
   const show = (name) => { for (const other of ['menu', 'files', 'panel']) body.classList.toggle(other, other === name); };
   const toggle = (name) => show(body.classList.contains(name) ? '' : name);
   top.prepend($('runButton'), $('stopButton'));
   const bar = document.querySelector('.toolbar');
   const extra = (label, action) => { const b = document.createElement('button'); b.className = 'button small'; b.textContent = label; b.onclick = action; bar.prepend(b); };
+  if (hooks.selfCheck) extra('Self-check', () => { show('panel'); void hooks.selfCheck(); });
   extra('About', () => { show(''); $('infoDialog').showModal(); });
   extra('New project', () => { show(''); $('newProjectButton').click(); });
   extra('Open project', () => { show(''); $('openProjectButton').click(); });
