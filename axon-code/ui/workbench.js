@@ -297,7 +297,7 @@ function updateCursorStatus() {
   $('lineNumbers').textContent = Array.from({ length: count }, (_, index) => index + 1).join('\n');
 }
 function updateOutput(message, append = false) {
-  if (append) $('outputText').textContent += `\n${message}`; else $('outputText').textContent = message;
+  if (append) $('outputText').textContent += `\n${String(message).replace(/\n+$/, '')}`; else $('outputText').textContent = message;
   $('outputText').scrollTop = $('outputText').scrollHeight;
 }
 async function saveActive() {
@@ -741,7 +741,7 @@ async function runInSandbox(script, timeLimit = 20000) {
   const worker = browserWorkerProvider.createWorker();
   return new Promise((resolve) => {
     const text = []; const report = []; let bytes = 0;
-    const finish = (note) => { clearTimeout(timer); worker.terminate(); resolve({text: [...text, ...(note ? [note] : [])].join('\n'), report: note ? '' : report.join('\n')}); };
+    const finish = (note) => { clearTimeout(timer); worker.terminate(); resolve({text: [...text, ...(note ? [note] : [])].map((line) => String(line).replace(/\n+$/, '')).join('\n'), report: note ? '' : report.join('\n')}); };
     const timer = setTimeout(() => finish('Time limit exceeded.'), timeLimit);
     worker.addEventListener('message', ({data}) => {
       if (data?.type === 'stdout' || data?.type === 'stderr') {

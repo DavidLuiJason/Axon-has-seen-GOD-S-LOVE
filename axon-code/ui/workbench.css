@@ -513,8 +513,19 @@ dialog input, dialog select { display: block; width: 100%; min-height: 48px; mar
 @keyframes pulse { to { opacity: 0.5; } }
 body.menu .toolbar { display: flex; position: absolute; inset: 0; z-index: 20; flex-wrap: wrap; align-content: flex-start; overflow-y: auto; background: #121315; padding: 8px; gap: 8px; }
 body.menu .toolbar .button { flex: 1 0 30%; max-width: none; font-size: 13px; }
-body.files .sidebar, body.panel .right-panel { display: flex; flex-direction: column; position: absolute; inset: 0; z-index: 20; overflow-y: auto; background: #121315; }
-#closePanel { flex: 0 0 48px; }
+body.files .sidebar { display: flex; flex-direction: column; position: absolute; inset: 0; z-index: 20; overflow-y: auto; background: #121315; }
+/* Output sits under the code, so you see both: the code above, what it printed below. */
+body.panel .right-panel { display: flex; flex-direction: column; flex: 0 0 52%; min-height: 0; border-top: 2px solid #e85a3c; background: #121315; }
+.panel-tabs { flex: 0 0 48px; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; }
+.panel-tab { flex: 0 0 auto; min-width: 84px; font-size: 12px; }
+.panel-title, label[for="stdinInput"] { display: none; }
+#outputPanel:not(.hidden) { display: flex; flex-direction: column; }
+#outputText { order: 1; flex: 1 1 auto; min-height: 0; overflow: auto; font-size: 14px; line-height: 1.5; }
+#liveInput { order: 2; }
+#stdinInput { order: 3; flex: 0 0 48px; height: 48px; min-height: 48px; resize: none; }
+.panel-content pre { font-size: 14px; }
+#closePanel { flex: 0 0 auto; min-width: 84px; border-radius: 0; border: 0; border-right: 1px solid rgba(255,255,255,0.10); color: #e85a3c; background: transparent; }
+@media (max-height: 560px) { body.panel .right-panel { flex-basis: 34%; } .editor-area { min-height: 120px; } }
 #liveInput:not([hidden]) { display: flex; gap: 8px; padding: 4px 0; }
 #liveField { flex: 1 1 auto; min-width: 0; background: #18191C; color: #ECECEC; border: 1px solid #e85a3c; border-radius: 8px; padding: 8px; }
 @media (prefers-reduced-motion: reduce) { #runStatus[data-state="busy"] { animation: none; } }

@@ -2,7 +2,7 @@
 const $ = (id) => document.getElementById(id);
 export function installMobile(hooks = {}) {
   const body = document.body; const top = document.querySelector('.top-actions');
-  const show = (name) => { for (const other of ['menu', 'files', 'panel']) body.classList.toggle(other, other === name); };
+  const show = (name) => { if (name) document.activeElement?.blur?.();  for (const other of ['menu', 'files', 'panel']) body.classList.toggle(other, other === name); };
   const toggle = (name) => show(body.classList.contains(name) ? '' : name);
   top.prepend($('runButton'), $('stopButton'));
   const bar = document.querySelector('.toolbar');
@@ -12,8 +12,8 @@ export function installMobile(hooks = {}) {
   extra('New project', () => { show(''); $('newProjectButton').click(); });
   extra('Open project', () => { show(''); $('openProjectButton').click(); });
   extra('Output and tools', () => show('panel'));
-  const close = document.createElement('button'); close.className = 'button small'; close.id = 'closePanel'; close.textContent = 'Back to code'; close.onclick = () => show('');
-  document.querySelector('.right-panel').prepend(close);
+  const close = document.createElement('button'); close.className = 'button small'; close.id = 'closePanel'; close.textContent = '✕ Close'; close.onclick = () => show('');
+  document.querySelector('.panel-tabs').prepend(close);
   $('settingsButton').onclick = () => toggle('menu');
   $('filesButton').onclick = () => toggle('files');
   bar.addEventListener('click', (event) => { if (event.target.closest('button')) body.classList.remove('menu'); });
